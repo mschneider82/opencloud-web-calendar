@@ -6,11 +6,7 @@ import { parseEvents } from './xml-parser'
 import { generateUID } from './ics-utils'
 import type { CalendarTodo, TodoFormData, TodoStatus } from '../types/calendar'
 
-export function parseTodoICS(
-  icsData: string,
-  href: string,
-  etag: string
-): CalendarTodo | null {
+export function parseTodoICS(icsData: string, href: string, etag: string): CalendarTodo | null {
   try {
     const jcalData = ICAL.parse(icsData)
     const comp = new ICAL.Component(jcalData)

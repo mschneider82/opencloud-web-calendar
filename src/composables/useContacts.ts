@@ -1,6 +1,12 @@
 import { ref, computed, readonly } from 'vue'
 import { getCalDAVClient } from '../caldav/client'
-import type { AddressBook, CalendarEvent, Contact, ContactFormData, DateRange } from '../types/calendar'
+import type {
+  AddressBook,
+  CalendarEvent,
+  Contact,
+  ContactFormData,
+  DateRange
+} from '../types/calendar'
 
 const addressBooks = ref<AddressBook[]>([])
 const contacts = ref<Contact[]>([])

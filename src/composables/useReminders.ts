@@ -11,9 +11,7 @@ export function useReminders(
   const permission = ref<NotificationPermission>(
     notificationsSupported ? Notification.permission : 'denied'
   )
-  const enabled = ref<boolean>(
-    notificationsSupported && Notification.permission === 'granted'
-  )
+  const enabled = ref<boolean>(notificationsSupported && Notification.permission === 'granted')
 
   let checkTimer: ReturnType<typeof setInterval> | null = null
 
@@ -58,11 +56,12 @@ export function useReminders(
           const timeStr = event.allDay
             ? event.start.toLocaleDateString()
             : event.start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-          const body = alarm.description && alarm.description !== event.summary
-            ? `${timeStr} — ${alarm.description}`
-            : event.location
-              ? `${timeStr} • ${event.location}`
-              : timeStr
+          const body =
+            alarm.description && alarm.description !== event.summary
+              ? `${timeStr} — ${alarm.description}`
+              : event.location
+                ? `${timeStr} • ${event.location}`
+                : timeStr
 
           onInAppReminder?.(event.summary, body)
 

@@ -97,7 +97,8 @@ export function parseCalendars(xml: string): CalendarData[] {
       if (prop['calendar-color'] !== undefined) color = prop['calendar-color']
       if (prop['getctag'] !== undefined) ctag = prop['getctag']
       if (prop['calendar-description'] !== undefined) description = prop['calendar-description']
-      if (prop['current-user-privilege-set'] !== undefined) privileges = prop['current-user-privilege-set']
+      if (prop['current-user-privilege-set'] !== undefined)
+        privileges = prop['current-user-privilege-set']
     }
 
     if (!foundCalendar) continue
@@ -198,7 +199,8 @@ export function parseAddressBooks(xml: string): AddressBookData[] {
         }
       }
       if (prop['displayname'] !== undefined) displayname = prop['displayname']
-      if (prop['addressbook-description'] !== undefined) description = prop['addressbook-description']
+      if (prop['addressbook-description'] !== undefined)
+        description = prop['addressbook-description']
       if (prop['getctag'] !== undefined) ctag = prop['getctag']
     }
 

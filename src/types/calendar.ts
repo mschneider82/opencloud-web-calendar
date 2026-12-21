@@ -193,11 +193,6 @@ export interface ContactFormData {
   notes: string
 }
 
-export type CalendarViewType =
-  | 'dayGridMonth'
-  | 'timeGridWeek'
-  | 'timeGridDay'
-  | 'agenda'
-  | 'year'
+export type CalendarViewType = 'dayGridMonth' | 'timeGridWeek' | 'timeGridDay' | 'agenda' | 'year'
 
 export type AppSection = 'calendar' | 'tasks' | 'notes' | 'contacts'

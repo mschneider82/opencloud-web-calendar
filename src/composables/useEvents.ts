@@ -161,9 +161,7 @@ export function useEvents() {
   function removeEvent(uid: string, recurrenceId?: string): void {
     invalidateCache()
     if (recurrenceId) {
-      events.value = events.value.filter(
-        (e) => !(e.uid === uid && e.recurrenceId === recurrenceId)
-      )
+      events.value = events.value.filter((e) => !(e.uid === uid && e.recurrenceId === recurrenceId))
     } else {
       events.value = events.value.filter((e) => e.uid !== uid)
     }

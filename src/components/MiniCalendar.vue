@@ -110,7 +110,12 @@ function nextMonth() {
         @click="prevMonth"
       >
         <svg class="ext:w-3.5 ext:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M15 19l-7-7 7-7"
+          />
         </svg>
       </button>
       <span class="ext:text-xs ext:font-semibold ext:text-gray-700 ext:capitalize">

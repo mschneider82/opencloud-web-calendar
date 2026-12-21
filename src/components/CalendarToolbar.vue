@@ -60,7 +60,9 @@ defineExpose({ focusSearch })
 </script>
 
 <template>
-  <div class="ext:border-b ext:border-gray-200 ext:bg-white ext:px-3 sm:ext:px-4 ext:py-2 ext:space-y-2">
+  <div
+    class="ext:border-b ext:border-gray-200 ext:bg-white ext:px-3 sm:ext:px-4 ext:py-2 ext:space-y-2"
+  >
     <!-- Row 1: App section tabs + Calendar actions -->
     <div class="ext:flex ext:flex-wrap ext:items-center ext:justify-between ext:gap-2">
       <div class="ext:flex ext:items-center ext:gap-1.5 sm:ext:gap-2">
@@ -72,14 +74,19 @@ defineExpose({ focusSearch })
           @click="emit('toggle-sidebar')"
         >
           <svg class="ext:w-5 ext:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7" />
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M4 6h16M4 12h16M4 18h7"
+            />
           </svg>
         </button>
 
         <!-- Section switcher -->
         <div class="ext:flex ext:rounded-md ext:border ext:border-gray-300 ext:overflow-hidden">
           <button
-            v-for="sec in (['calendar', 'tasks', 'notes', 'contacts'] as AppSection[])"
+            v-for="sec in ['calendar', 'tasks', 'notes', 'contacts'] as AppSection[]"
             :key="sec"
             type="button"
             class="ext:px-2.5 sm:ext:px-3 ext:py-1.5 ext:text-xs sm:ext:text-sm ext:font-medium ext:border-l first:ext:border-l-0 ext:border-gray-300 ext:flex ext:items-center ext:gap-1.5"
@@ -117,7 +124,10 @@ defineExpose({ focusSearch })
       </div>
 
       <!-- Right quick actions (in calendar mode) -->
-      <div v-if="activeSection === 'calendar'" class="ext:flex ext:items-center ext:gap-1.5 sm:ext:gap-2 ext:flex-wrap">
+      <div
+        v-if="activeSection === 'calendar'"
+        class="ext:flex ext:items-center ext:gap-1.5 sm:ext:gap-2 ext:flex-wrap"
+      >
         <!-- Search input -->
         <div class="ext:relative">
           <input
@@ -134,7 +144,12 @@ defineExpose({ focusSearch })
             stroke="currentColor"
             viewBox="0 0 24 24"
           >
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+            />
           </svg>
           <button
             v-if="searchQuery"
@@ -178,7 +193,12 @@ defineExpose({ focusSearch })
           @click="emit('toggle-notifications')"
         >
           <svg class="ext:w-4 ext:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+            />
           </svg>
         </button>
 
@@ -195,7 +215,10 @@ defineExpose({ focusSearch })
     </div>
 
     <!-- Row 2 (Calendar section only): Date Navigation + Title + View Switcher -->
-    <div v-if="activeSection === 'calendar'" class="ext:flex ext:flex-wrap ext:items-center ext:justify-between ext:gap-2">
+    <div
+      v-if="activeSection === 'calendar'"
+      class="ext:flex ext:flex-wrap ext:items-center ext:justify-between ext:gap-2"
+    >
       <div class="ext:flex ext:items-center ext:gap-1.5 sm:ext:gap-2">
         <button
           type="button"
@@ -210,7 +233,12 @@ defineExpose({ focusSearch })
           @click="emit('prev')"
         >
           <svg class="ext:w-4 ext:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M15 19l-7-7 7-7"
+            />
           </svg>
         </button>
         <button
@@ -219,11 +247,18 @@ defineExpose({ focusSearch })
           @click="emit('next')"
         >
           <svg class="ext:w-4 ext:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M9 5l7 7-7 7"
+            />
           </svg>
         </button>
 
-        <h2 class="ext:text-base sm:ext:text-lg ext:font-semibold ext:text-gray-900 ext:ml-2 ext:truncate">
+        <h2
+          class="ext:text-base sm:ext:text-lg ext:font-semibold ext:text-gray-900 ext:ml-2 ext:truncate"
+        >
           {{ title }}
         </h2>
       </div>
@@ -231,12 +266,20 @@ defineExpose({ focusSearch })
       <!-- View switcher -->
       <div class="ext:flex ext:rounded ext:border ext:border-gray-300 ext:overflow-hidden">
         <button
-          v-for="v in (['dayGridMonth', 'timeGridWeek', 'timeGridDay', 'agenda', 'year'] as CalendarViewType[])"
+          v-for="v in [
+            'dayGridMonth',
+            'timeGridWeek',
+            'timeGridDay',
+            'agenda',
+            'year'
+          ] as CalendarViewType[]"
           :key="v"
           type="button"
           :class="[
             'ext:px-2 sm:ext:px-2.5 ext:py-1 ext:text-xs sm:ext:text-sm ext:font-medium ext:border-l first:ext:border-l-0 ext:border-gray-300',
-            viewType === v ? 'ext:bg-blue-500 ext:text-white' : 'ext:bg-white ext:text-gray-700 hover:ext:bg-gray-50'
+            viewType === v
+              ? 'ext:bg-blue-500 ext:text-white'
+              : 'ext:bg-white ext:text-gray-700 hover:ext:bg-gray-50'
           ]"
           @click="emit('change-view', v)"
         >

@@ -32,7 +32,14 @@ interface DayGroup {
 
 const groupedDays = computed<DayGroup[]>(() => {
   const startOfPeriod = new Date(props.currentDate.getFullYear(), props.currentDate.getMonth(), 1)
-  const endOfPeriod = new Date(props.currentDate.getFullYear(), props.currentDate.getMonth() + 2, 0, 23, 59, 59)
+  const endOfPeriod = new Date(
+    props.currentDate.getFullYear(),
+    props.currentDate.getMonth() + 2,
+    0,
+    23,
+    59,
+    59
+  )
 
   const filtered = props.events
     .filter((e) => e.end >= startOfPeriod && e.start <= endOfPeriod)
@@ -91,9 +98,22 @@ function getCalendarName(event: CalendarEvent): string {
 
 <template>
   <div class="ext:flex-1 ext:overflow-y-auto ext:p-4 sm:ext:p-6 ext:bg-white">
-    <div v-if="groupedDays.length === 0" class="ext:flex ext:flex-col ext:items-center ext:justify-center ext:h-64 ext:text-gray-500">
-      <svg class="ext:w-12 ext:h-12 ext:mb-3 ext:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+    <div
+      v-if="groupedDays.length === 0"
+      class="ext:flex ext:flex-col ext:items-center ext:justify-center ext:h-64 ext:text-gray-500"
+    >
+      <svg
+        class="ext:w-12 ext:h-12 ext:mb-3 ext:text-gray-400"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="1.5"
+          d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+        />
       </svg>
       <p class="ext:text-sm">{{ t('No events found in this period') }}</p>
     </div>
@@ -129,7 +149,9 @@ function getCalendarName(event: CalendarEvent): string {
               class="ext:w-1.5 ext:self-stretch ext:rounded-full ext:shrink-0"
               :style="{ backgroundColor: getEventColor(event) }"
             />
-            <div class="ext:w-28 sm:ext:w-32 ext:shrink-0 ext:text-xs ext:font-medium ext:text-gray-600 ext:pt-0.5">
+            <div
+              class="ext:w-28 sm:ext:w-32 ext:shrink-0 ext:text-xs ext:font-medium ext:text-gray-600 ext:pt-0.5"
+            >
               {{ formatTimeRange(event) }}
             </div>
             <div class="ext:flex-1 ext:min-w-0">
@@ -168,7 +190,10 @@ function getCalendarName(event: CalendarEvent): string {
                 </span>
               </div>
 
-              <div v-if="event.location || event.url" class="ext:flex ext:items-center ext:gap-3 ext:mt-1 ext:text-xs ext:text-gray-600 ext:flex-wrap">
+              <div
+                v-if="event.location || event.url"
+                class="ext:flex ext:items-center ext:gap-3 ext:mt-1 ext:text-xs ext:text-gray-600 ext:flex-wrap"
+              >
                 <span v-if="event.location" class="ext:truncate">📍 {{ event.location }}</span>
                 <a
                   v-if="event.url"
@@ -182,11 +207,17 @@ function getCalendarName(event: CalendarEvent): string {
                 </a>
               </div>
 
-              <p v-if="event.description" class="ext:text-xs ext:text-gray-500 ext:mt-1 ext:line-clamp-2">
+              <p
+                v-if="event.description"
+                class="ext:text-xs ext:text-gray-500 ext:mt-1 ext:line-clamp-2"
+              >
                 {{ event.description }}
               </p>
 
-              <div v-if="(event.categories && event.categories.length > 0) || getCalendarName(event)" class="ext:flex ext:items-center ext:gap-1.5 ext:mt-1.5 ext:flex-wrap">
+              <div
+                v-if="(event.categories && event.categories.length > 0) || getCalendarName(event)"
+                class="ext:flex ext:items-center ext:gap-1.5 ext:mt-1.5 ext:flex-wrap"
+              >
                 <span
                   v-if="getCalendarName(event)"
                   class="ext:text-[10px] ext:px-1.5 ext:py-0.5 ext:rounded ext:bg-gray-200 ext:text-gray-700"

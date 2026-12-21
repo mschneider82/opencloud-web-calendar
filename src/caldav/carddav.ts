@@ -60,11 +60,7 @@ export async function discoverAddressBooks(): Promise<AddressBook[]> {
   }
 }
 
-export function parseVCard(
-  vcardData: string,
-  href: string,
-  etag: string
-): Contact | null {
+export function parseVCard(vcardData: string, href: string, etag: string): Contact | null {
   try {
     // Unfold folded lines per RFC 6350 / RFC 2426
     const unfolded = vcardData.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '')
@@ -87,7 +83,10 @@ export function parseVCard(
 
       const keyPart = line.slice(0, colonIdx)
       const rawValue = line.slice(colonIdx + 1)
-      const propName = keyPart.split(';')[0].replace(/^[^.]+\./, '').toUpperCase()
+      const propName = keyPart
+        .split(';')[0]
+        .replace(/^[^.]+\./, '')
+        .toUpperCase()
       const value = unescapeVCardText(rawValue)
 
       switch (propName) {
@@ -166,7 +165,22 @@ export function generateVCard(formData: ContactFormData, existingVCard?: string)
     'Contact'
 
   // Preserve unknown lines from existing vCard when editing
-  const managedProps = new Set(['BEGIN', 'END', 'VERSION', 'PRODID', 'UID', 'FN', 'N', 'EMAIL', 'TEL', 'ORG', 'TITLE', 'BDAY', 'NOTE', 'REV'])
+  const managedProps = new Set([
+    'BEGIN',
+    'END',
+    'VERSION',
+    'PRODID',
+    'UID',
+    'FN',
+    'N',
+    'EMAIL',
+    'TEL',
+    'ORG',
+    'TITLE',
+    'BDAY',
+    'NOTE',
+    'REV'
+  ])
   const preservedLines: string[] = []
 
   if (existingVCard) {
@@ -176,7 +190,11 @@ export function generateVCard(formData: ContactFormData, existingVCard?: string)
       if (!trimmed) continue
       const colonIdx = trimmed.indexOf(':')
       if (colonIdx === -1) continue
-      const propName = trimmed.slice(0, colonIdx).split(';')[0].replace(/^[^.]+\./, '').toUpperCase()
+      const propName = trimmed
+        .slice(0, colonIdx)
+        .split(';')[0]
+        .replace(/^[^.]+\./, '')
+        .toUpperCase()
       if (!managedProps.has(propName)) {
         preservedLines.push(trimmed)
       }
@@ -211,7 +229,12 @@ export function generateVCard(formData: ContactFormData, existingVCard?: string)
     lines.push(`NOTE:${escapeVCardText(formData.notes.trim())}`)
   }
 
-  lines.push(`REV:${new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')}`)
+  lines.push(
+    `REV:${new Date()
+      .toISOString()
+      .replace(/[-:]/g, '')
+      .replace(/\.\d{3}/, '')}`
+  )
   lines.push(...preservedLines)
   lines.push('END:VCARD')
 
@@ -277,10 +300,7 @@ export async function createContact(formData: ContactFormData): Promise<Contact>
   return parseVCard(vcardData, href, etag)!
 }
 
-export async function updateContact(
-  contact: Contact,
-  formData: ContactFormData
-): Promise<Contact> {
+export async function updateContact(contact: Contact, formData: ContactFormData): Promise<Contact> {
   const vcardData = generateVCard({ ...formData, uid: contact.uid }, contact.vcardData)
   const headers: Record<string, string> = {
     'Content-Type': 'text/vcard; charset=utf-8'
@@ -342,11 +362,7 @@ function normalizeBirthday(raw: string): string {
 }
 
 function escapeVCardText(text: string): string {
-  return text
-    .replace(/\\/g, '\\\\')
-    .replace(/\n/g, '\\n')
-    .replace(/;/g, '\\;')
-    .replace(/,/g, '\\,')
+  return text.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/;/g, '\\;').replace(/,/g, '\\,')
 }
 
 function unescapeVCardText(text: string): string {

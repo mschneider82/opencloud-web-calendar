@@ -183,10 +183,7 @@ export function useEventEditor() {
 
     try {
       if (editingEvent.value.isRecurring && editScope.value === 'single') {
-        await client.deleteEventOccurrence(
-          editingEvent.value,
-          editingEvent.value.recurrenceId!
-        )
+        await client.deleteEventOccurrence(editingEvent.value, editingEvent.value.recurrenceId!)
       } else {
         await client.deleteEvent(editingEvent.value)
       }

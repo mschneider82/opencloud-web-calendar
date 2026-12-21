@@ -16,9 +16,7 @@ export function parseFreeBusyICS(icsData: string): FreeBusyPeriod[] {
     for (const prop of fbProps) {
       const fbTypeRaw = String(prop.getParameter('fbtype') || 'BUSY').toUpperCase()
       const type: FreeBusyPeriod['type'] =
-        fbTypeRaw === 'BUSY-TENTATIVE' ||
-        fbTypeRaw === 'BUSY-UNAVAILABLE' ||
-        fbTypeRaw === 'FREE'
+        fbTypeRaw === 'BUSY-TENTATIVE' || fbTypeRaw === 'BUSY-UNAVAILABLE' || fbTypeRaw === 'FREE'
           ? fbTypeRaw
           : 'BUSY'
 

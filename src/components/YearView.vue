@@ -82,7 +82,9 @@ const months = computed(() => {
 
 <template>
   <div class="ext:flex-1 ext:overflow-y-auto ext:p-4 sm:ext:p-6 ext:bg-white">
-    <div class="ext:grid ext:grid-cols-1 sm:ext:grid-cols-2 lg:ext:grid-cols-3 xl:ext:grid-cols-4 ext:gap-5 ext:max-w-7xl ext:mx-auto">
+    <div
+      class="ext:grid ext:grid-cols-1 sm:ext:grid-cols-2 lg:ext:grid-cols-3 xl:ext:grid-cols-4 ext:gap-5 ext:max-w-7xl ext:mx-auto"
+    >
       <div
         v-for="month in months"
         :key="month.monthIndex"

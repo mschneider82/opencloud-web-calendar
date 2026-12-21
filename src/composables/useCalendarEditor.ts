@@ -60,7 +60,9 @@ export function useCalendarEditor() {
       error.value =
         err instanceof Error
           ? err
-          : new Error(editingCalendar.value ? 'Failed to update calendar' : 'Failed to create calendar')
+          : new Error(
+              editingCalendar.value ? 'Failed to update calendar' : 'Failed to create calendar'
+            )
       return false
     } finally {
       saving.value = false

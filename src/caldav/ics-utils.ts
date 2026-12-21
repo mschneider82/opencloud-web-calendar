@@ -257,13 +257,15 @@ export function parseAlarms(vevent: ICAL.Component): EventAlarm[] {
 }
 
 function parseTriggerStringToMinutes(trigger: string): number | null {
-  const match = trigger.trim().match(/^(-?)P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/i)
+  const match = trigger
+    .trim()
+    .match(/^(-?)P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/i)
   if (!match) return null
   const [, sign, weeks, days, hours, mins, secs] = match
   const totalMinutes =
-    (Number(weeks || 0) * 7 * 24 * 60) +
-    (Number(days || 0) * 24 * 60) +
-    (Number(hours || 0) * 60) +
+    Number(weeks || 0) * 7 * 24 * 60 +
+    Number(days || 0) * 24 * 60 +
+    Number(hours || 0) * 60 +
     Number(mins || 0) +
     Math.round(Number(secs || 0) / 60)
 
@@ -702,7 +704,10 @@ export function generateUID(): string {
 }
 
 function formatICALDateTime(date: Date): string {
-  return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+  return date
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}/, '')
 }
 
 function formatICALDate(date: Date): string {

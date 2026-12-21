@@ -155,7 +155,7 @@ export const translations = {
     // Agenda & Year Views
     'No events found in this period': 'No events found in this period',
     'All day': 'All day',
-    'events': 'events',
+    events: 'events',
 
     // Free / Busy Dialog
     'Free / Busy Availability': 'Free / Busy Availability',

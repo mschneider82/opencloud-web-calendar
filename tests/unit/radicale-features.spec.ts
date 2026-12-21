@@ -164,9 +164,9 @@ describe('CalDAV & CardDAV XML builders/parsers', () => {
 
     expect(buildTodoQuery()).toContain('name="VTODO"')
     expect(buildJournalQuery()).toContain('name="VJOURNAL"')
-    expect(buildFreeBusyQuery(new Date('2026-07-01T00:00:00Z'), new Date('2026-07-02T00:00:00Z'))).toContain(
-      'free-busy-query'
-    )
+    expect(
+      buildFreeBusyQuery(new Date('2026-07-01T00:00:00Z'), new Date('2026-07-02T00:00:00Z'))
+    ).toContain('free-busy-query')
   })
 
   it('parses CardDAV addressbooks and address-data responses', () => {

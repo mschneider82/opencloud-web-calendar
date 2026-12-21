@@ -122,7 +122,9 @@ export function buildPropPatchCalendar(
   const removeProps: string[] = []
 
   if (description && description.trim()) {
-    setProps.push(`      <c:calendar-description>${escapeXml(description.trim())}</c:calendar-description>`)
+    setProps.push(
+      `      <c:calendar-description>${escapeXml(description.trim())}</c:calendar-description>`
+    )
   } else {
     removeProps.push('      <c:calendar-description/>')
   }
@@ -187,5 +189,8 @@ function escapeXml(str: string): string {
 }
 
 function formatDateTimeUTC(date: Date): string {
-  return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+  return date
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}/, '')
 }
