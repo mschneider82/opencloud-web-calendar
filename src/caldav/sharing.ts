@@ -16,8 +16,8 @@ export interface Share {
   HiddenByUser: boolean
   TimestampCreated: number
   TimestampUpdated: number
-  Properties: Record<string, any>
-  Actions: Record<string, any>
+  Properties: Record<string, unknown>
+  Actions: Record<string, unknown>
 }
 
 export interface ShareInfo {
@@ -30,12 +30,45 @@ export interface ShareInfo {
   SupportedConversions: string[]
   PermittedPropertiesOverlay: boolean
   SupportedPropertiesOverlay: string[]
-  SupportedActions: Record<string, any>
+  SupportedActions: Record<string, unknown>
+}
+
+export interface CreateShareData {
+  PathMapped: string
+  PathOrToken?: string
+  User?: string
+  Permissions?: string
+  Enabled?: boolean
+  Hidden?: boolean
+  Properties?: Record<string, unknown>
+  Actions?: Record<string, unknown>
+  Conversion?: string
+}
+
+export interface UpdateShareData {
+  PathOrToken: string
+  PathMapped?: string
+  User?: string
+  Permissions?: string
+  Enabled?: boolean
+  Hidden?: boolean
+  Properties?: Record<string, unknown>
+  Actions?: Record<string, unknown>
+}
+
+interface SharingApiResponse {
+  Status?: string
+  Content?: unknown
+  [key: string]: unknown
 }
 
 const SHARING_BASE = '/caldav/.sharing/v1'
 
-async function sharingRequest<T>(hook: string, type: ShareType = 'all', data: any = {}): Promise<T> {
+async function sharingRequest<T>(
+  hook: string,
+  type: ShareType = 'all',
+  data: object = {}
+): Promise<T> {
   const url = `${SHARING_BASE}/${type}/${hook}`
   const response = await authenticatedFetch(url, {
     method: 'POST',
@@ -50,7 +83,7 @@ async function sharingRequest<T>(hook: string, type: ShareType = 'all', data: an
     throw new CalDAVError(`Sharing API request failed: ${response.statusText}`, response.status)
   }
 
-  const result = await response.json()
+  const result = (await response.json()) as SharingApiResponse
 
   // Radicale returns 'not-found' for empty lists, treat it as a successful empty response
   if (result.Status === 'not-found') {
@@ -68,41 +101,22 @@ export async function getSharingInfo(): Promise<ShareInfo> {
   return await sharingRequest<ShareInfo>('info', 'all')
 }
 
-export async function listShares(type: ShareType = 'all', filter: { PathOrToken?: string; PathMapped?: string } = {}): Promise<Share[]> {
+export async function listShares(
+  type: ShareType = 'all',
+  filter: { PathOrToken?: string; PathMapped?: string } = {}
+): Promise<Share[]> {
   const result = await sharingRequest<{ Content: Share[] }>('list', type, filter)
   return result.Content || []
 }
 
 export async function createShare(
   type: 'map' | 'token',
-  data: {
-    PathMapped: string
-    PathOrToken?: string
-    User?: string
-    Permissions?: string
-    Enabled?: boolean
-    Hidden?: boolean
-    Properties?: Record<string, any>
-    Actions?: Record<string, any>
-    Conversion?: string
-  }
+  data: CreateShareData
 ): Promise<{ PathOrToken: string }> {
   return await sharingRequest<{ PathOrToken: string }>('create', type, data)
 }
 
-export async function updateShare(
-  type: 'map' | 'token',
-  data: {
-    PathOrToken: string
-    PathMapped?: string
-    User?: string
-    Permissions?: string
-    Enabled?: boolean
-    Hidden?: boolean
-    Properties?: Record<string, any>
-    Actions?: Record<string, any>
-  }
-): Promise<void> {
+export async function updateShare(type: 'map' | 'token', data: UpdateShareData): Promise<void> {
   await sharingRequest<void>('update', type, data)
 }
 

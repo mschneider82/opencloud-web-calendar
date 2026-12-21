@@ -1,6 +1,25 @@
 import { reactive } from 'vue'
 import { getAccessToken } from '../caldav/auth'
 
+interface GraphUser {
+  id?: string
+  displayName?: string
+  onPremisesSamAccountName?: string
+  mail?: string
+}
+
+function isGraphUser(value: unknown): value is GraphUser {
+  return typeof value === 'object' && value !== null
+}
+
+function extractGraphUsers(data: unknown): GraphUser[] {
+  if (typeof data !== 'object' || data === null || !('value' in data)) {
+    return []
+  }
+  const { value } = data as { value?: unknown }
+  return Array.isArray(value) ? value.filter(isGraphUser) : []
+}
+
 const userProfiles = reactive<Record<string, string>>({})
 
 export function useUserProfiles() {
@@ -28,10 +47,11 @@ export function useUserProfiles() {
       const token = getAccessToken()
       if (!token) return cleanedId
 
-      const origin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : ''
+      const origin =
+        typeof window !== 'undefined' && window.location?.origin ? window.location.origin : ''
 
       // Try direct ID lookup first
-      const url = `${origin}/graph/v1.0/users/${cleanedId}`
+      const url = `${origin}/graph/v1.0/users/${encodeURIComponent(cleanedId)}`
       const response = await fetch(url, {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -40,11 +60,13 @@ export function useUserProfiles() {
       })
 
       if (response.ok) {
-        const user = await response.json()
-        const name = user.displayName || user.onPremisesSamAccountName || cleanedId
-        userProfiles[cleanedId] = name
-        userProfiles[userId] = name
-        return name
+        const rawUser: unknown = await response.json()
+        if (isGraphUser(rawUser)) {
+          const name = rawUser.displayName || rawUser.onPremisesSamAccountName || cleanedId
+          userProfiles[cleanedId] = name
+          userProfiles[userId] = name
+          return name
+        }
       }
 
       // Fallback: search by ID/username
@@ -57,8 +79,12 @@ export function useUserProfiles() {
       })
 
       if (searchResponse.ok) {
-        const data = await searchResponse.json()
-        const user = data.value?.find((u: any) => u.id === cleanedId || u.onPremisesSamAccountName === cleanedId || u.mail === cleanedId) || data.value?.[0]
+        const users = extractGraphUsers(await searchResponse.json())
+        const user =
+          users.find(
+            (u) =>
+              u.id === cleanedId || u.onPremisesSamAccountName === cleanedId || u.mail === cleanedId
+          ) || users[0]
         if (user) {
           const name = user.displayName || user.onPremisesSamAccountName || cleanedId
           userProfiles[cleanedId] = name
@@ -81,7 +107,8 @@ export function useUserProfiles() {
     const token = getAccessToken()
     if (!token) throw new Error('Not authenticated')
 
-    const origin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : ''
+    const origin =
+      typeof window !== 'undefined' && window.location?.origin ? window.location.origin : ''
     const url = `${origin}/graph/v1.0/users?$search=${encodeURIComponent('"' + userIdOrEmail + '"')}`
 
     const response = await fetch(url, {
@@ -95,23 +122,25 @@ export function useUserProfiles() {
       throw new Error(`Failed to lookup user: ${response.statusText}`)
     }
 
-    const data = await response.json()
-    const users = data.value || []
+    const users = extractGraphUsers(await response.json())
 
     // Try to find exact match on username or mail
-    const exactMatch = users.find((u: any) =>
-      u.onPremisesSamAccountName === userIdOrEmail ||
-      u.mail === userIdOrEmail ||
-      u.displayName === userIdOrEmail
+    const exactMatch = users.find(
+      (u) =>
+        u.onPremisesSamAccountName === userIdOrEmail ||
+        u.mail === userIdOrEmail ||
+        u.displayName === userIdOrEmail
     )
 
     if (exactMatch && exactMatch.id) {
-      userProfiles[exactMatch.id] = exactMatch.displayName || exactMatch.onPremisesSamAccountName || exactMatch.id
+      userProfiles[exactMatch.id] =
+        exactMatch.displayName || exactMatch.onPremisesSamAccountName || exactMatch.id
       return exactMatch.id
     }
 
     if (users.length > 0 && users[0].id) {
-      userProfiles[users[0].id] = users[0].displayName || users[0].onPremisesSamAccountName || users[0].id
+      userProfiles[users[0].id] =
+        users[0].displayName || users[0].onPremisesSamAccountName || users[0].id
       return users[0].id
     }
 

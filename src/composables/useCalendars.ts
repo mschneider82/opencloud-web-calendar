@@ -1,4 +1,4 @@
-import { ref, readonly, onMounted, onUnmounted } from 'vue'
+import { ref, readonly, onMounted, onUnmounted, getCurrentInstance } from 'vue'
 import { getCalDAVClient } from '../caldav/client'
 import { waitForUserId } from '../caldav/auth'
 import { discoverUserPrincipal, discoverCalendarHome } from '../caldav/discovery'
@@ -15,20 +15,168 @@ export interface JoinedCalendarRecord {
   joinedAt: number
 }
 
+const POLL_INTERVAL_MS = 30000
+
 const calendars = ref<Calendar[]>([])
 const pendingShares = ref<Share[]>([])
 const loading = ref(false)
 const error = ref<Error | null>(null)
 const calendarHomeUrl = ref<string>('')
+
+let calendarHomeUserId = ''
+let activeUserId = ''
+let inFlightLoads = 0
 let pollInterval: ReturnType<typeof setInterval> | null = null
+let pollingActive = false
+let visibilityListenerAttached = false
+let activePollSubscribers = 0
+let pollHandler: (() => Promise<void>) | null = null
+
+function getLocalStorage(): Storage | null {
+  try {
+    if (typeof globalThis === 'undefined' || !('localStorage' in globalThis)) {
+      return null
+    }
+    const storage = globalThis.localStorage
+    if (
+      !storage ||
+      typeof storage.getItem !== 'function' ||
+      typeof storage.setItem !== 'function'
+    ) {
+      return null
+    }
+    return storage
+  } catch {
+    return null
+  }
+}
 
 function getStorageKey(userId: string): string {
   return `opencloud_web_cal_joined_tokens_${userId}`
 }
 
-export function getJoinedTokenCalendars(userId: string): JoinedCalendarRecord[] {
+function getVisibilityStorageKey(userId: string): string {
+  return userId ? `opencloud_web_cal_visibility_${userId}` : 'opencloud_web_cal_visibility'
+}
+
+function normalizeVisibilityKey(href: string): string {
+  let normalized = href.trim()
+  if (normalized.startsWith('/caldav/')) {
+    normalized = normalized.slice(7)
+  }
+  normalized = normalized.replace(/^\/+/, '/')
+  if (!normalized.startsWith('/')) {
+    normalized = `/${normalized}`
+  }
+  return normalized.endsWith('/') ? normalized : `${normalized}/`
+}
+
+function getStoredCalendarVisibility(userId: string): Record<string, boolean> {
+  const storage = getLocalStorage()
+  if (!storage) return {}
   try {
-    const raw = localStorage.getItem(getStorageKey(userId))
+    const raw = storage.getItem(getVisibilityStorageKey(userId))
+    if (!raw) return {}
+    const parsed: unknown = JSON.parse(raw)
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return {}
+    }
+    const result: Record<string, boolean> = {}
+    for (const [key, value] of Object.entries(parsed)) {
+      if (typeof value === 'boolean') {
+        result[normalizeVisibilityKey(key)] = value
+      }
+    }
+    return result
+  } catch {
+    return {}
+  }
+}
+
+function saveStoredCalendarVisibility(userId: string, overrides: Record<string, boolean>): void {
+  const storage = getLocalStorage()
+  if (!storage) return
+  try {
+    storage.setItem(getVisibilityStorageKey(userId), JSON.stringify(overrides))
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
+function persistCalendarVisibility(calendarHref: string, visible: boolean): void {
+  const overrides = getStoredCalendarVisibility(activeUserId)
+  overrides[normalizeVisibilityKey(calendarHref)] = visible
+  saveStoredCalendarVisibility(activeUserId, overrides)
+}
+
+function removeStoredCalendarVisibility(calendarHref: string): void {
+  const overrides = getStoredCalendarVisibility(activeUserId)
+  const key = normalizeVisibilityKey(calendarHref)
+  if (Object.prototype.hasOwnProperty.call(overrides, key)) {
+    delete overrides[key]
+    saveStoredCalendarVisibility(activeUserId, overrides)
+  }
+}
+
+function isDocumentHidden(): boolean {
+  return typeof document !== 'undefined' && Boolean(document.hidden)
+}
+
+function clearPollTimer(): void {
+  if (pollInterval) {
+    clearInterval(pollInterval)
+    pollInterval = null
+  }
+}
+
+function triggerPoll(): void {
+  if (isDocumentHidden() || inFlightLoads > 0 || !pollHandler) {
+    return
+  }
+  void pollHandler()
+}
+
+function schedulePollTimer(): void {
+  if (pollInterval || !pollingActive || isDocumentHidden()) {
+    return
+  }
+  pollInterval = setInterval(triggerPoll, POLL_INTERVAL_MS)
+}
+
+function handleVisibilityChange(): void {
+  if (!pollingActive) return
+  if (isDocumentHidden()) {
+    clearPollTimer()
+  } else {
+    schedulePollTimer()
+  }
+}
+
+function startPolling(handler: () => Promise<void>): void {
+  pollHandler = handler
+  pollingActive = true
+  if (typeof document !== 'undefined' && !visibilityListenerAttached) {
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    visibilityListenerAttached = true
+  }
+  schedulePollTimer()
+}
+
+function stopPolling(): void {
+  pollingActive = false
+  pollHandler = null
+  clearPollTimer()
+  if (typeof document !== 'undefined' && visibilityListenerAttached) {
+    document.removeEventListener('visibilitychange', handleVisibilityChange)
+    visibilityListenerAttached = false
+  }
+}
+
+export function getJoinedTokenCalendars(userId: string): JoinedCalendarRecord[] {
+  const storage = getLocalStorage()
+  if (!storage) return []
+  try {
+    const raw = storage.getItem(getStorageKey(userId))
     return raw ? JSON.parse(raw) : []
   } catch (e) {
     console.error('Failed to read joined token calendars:', e)
@@ -37,8 +185,10 @@ export function getJoinedTokenCalendars(userId: string): JoinedCalendarRecord[] 
 }
 
 export function saveJoinedTokenCalendars(userId: string, records: JoinedCalendarRecord[]): void {
+  const storage = getLocalStorage()
+  if (!storage) return
   try {
-    localStorage.setItem(getStorageKey(userId), JSON.stringify(records))
+    storage.setItem(getStorageKey(userId), JSON.stringify(records))
   } catch (e) {
     console.error('Failed to save joined token calendars:', e)
   }
@@ -72,6 +222,7 @@ export function useCalendars() {
   const { userProfiles, loadUserProfile, cleanUserId } = useUserProfiles()
 
   async function loadCalendars(): Promise<void> {
+    inFlightLoads++
     loading.value = true
     error.value = null
 
@@ -79,14 +230,38 @@ export function useCalendars() {
       const currentUserId = await waitForUserId()
       if (!currentUserId) throw new Error('User not authenticated')
       const normalizedCurrentUserId = currentUserId.toLowerCase().trim()
+      const isSameUser = activeUserId === normalizedCurrentUserId
+      activeUserId = normalizedCurrentUserId
 
-      // Store calendar home URL for later use (calendar creation)
-      const principal = await discoverUserPrincipal()
-      const home = await discoverCalendarHome(principal)
-      calendarHomeUrl.value = home
+      // Discover calendar home URL once per user, then reuse refreshCalendars
+      if (!calendarHomeUrl.value || calendarHomeUserId !== normalizedCurrentUserId) {
+        const principal = await discoverUserPrincipal()
+        const home = await discoverCalendarHome(principal)
+        calendarHomeUrl.value = home
+        calendarHomeUserId = normalizedCurrentUserId
+      }
 
-      const discovered = await client.discoverCalendars()
+      const discovered = await client.refreshCalendars(calendarHomeUrl.value)
       const allShares = await client.listShares('all')
+
+      const existingVisibility = new Map<string, boolean>()
+      if (isSameUser) {
+        for (const existing of calendars.value) {
+          existingVisibility.set(normalizeVisibilityKey(existing.href), existing.visible)
+        }
+      }
+      const persistedVisibility = getStoredCalendarVisibility(normalizedCurrentUserId)
+
+      const resolveVisibility = (href: string, defaultVisible = true): boolean => {
+        const key = normalizeVisibilityKey(href)
+        if (existingVisibility.has(key)) {
+          return existingVisibility.get(key) as boolean
+        }
+        if (Object.prototype.hasOwnProperty.call(persistedVisibility, key)) {
+          return persistedVisibility[key]
+        }
+        return defaultVisible
+      }
 
       // Process discovered calendars and identify shared ones
       const normalize = (path: string) => {
@@ -94,36 +269,48 @@ export function useCalendars() {
         return p.endsWith('/') ? p : p + '/'
       }
 
-      calendars.value = (discovered.map(cal => {
-        const calPath = normalize(cal.href)
+      calendars.value = discovered
+        .map((cal) => {
+          const calPath = normalize(cal.href)
 
-        const matchingShare = allShares.find(s => {
-          const sharePath = normalize(s.PathOrToken)
-          return (
-            sharePath === calPath ||
-            calPath.endsWith(sharePath) ||
-            sharePath.endsWith(calPath)
-          )
-        })
+          const matchingShare = allShares.find((s) => {
+            const sharePath = normalize(s.PathOrToken)
+            return (
+              sharePath === calPath || calPath.endsWith(sharePath) || sharePath.endsWith(calPath)
+            )
+          })
 
-        const ownerId = matchingShare ? cleanUserId(matchingShare.Owner) : null
-        if (matchingShare && ownerId && ownerId.toLowerCase().trim() !== normalizedCurrentUserId) {
-          // If the recipient has NOT enabled this share, don't show it in the main list
-          if (!matchingShare.EnabledByUser || matchingShare.HiddenByUser || !matchingShare.EnabledByOwner) {
-            return null
+          const ownerId = matchingShare ? cleanUserId(matchingShare.Owner) : null
+          if (
+            matchingShare &&
+            ownerId &&
+            ownerId.toLowerCase().trim() !== normalizedCurrentUserId
+          ) {
+            // If the recipient has NOT enabled this share, don't show it in the main list
+            if (
+              !matchingShare.EnabledByUser ||
+              matchingShare.HiddenByUser ||
+              !matchingShare.EnabledByOwner
+            ) {
+              return null
+            }
+
+            // It's an active shared calendar owned by someone else
+            loadUserProfile(ownerId)
+            return {
+              ...cal,
+              visible: resolveVisibility(cal.href, cal.visible),
+              isShared: true,
+              owner: ownerId,
+              sharePathOrToken: matchingShare.PathOrToken
+            }
           }
-
-          // It's an active shared calendar owned by someone else
-          loadUserProfile(ownerId)
           return {
             ...cal,
-            isShared: true,
-            owner: ownerId,
-            sharePathOrToken: matchingShare.PathOrToken
+            visible: resolveVisibility(cal.href, cal.visible)
           }
-        }
-        return cal
-      }).filter(Boolean) as Calendar[])
+        })
+        .filter(Boolean) as Calendar[]
 
       // Add fallback for enabled shared calendars that were not found by discovery
       const discoveredHrefs = new Set(calendars.value.map((c) => normalize(c.href)))
@@ -137,14 +324,15 @@ export function useCalendars() {
           if (!discoveredHrefs.has(sharePath)) {
             // This is an enabled share that discovery missed
             loadUserProfile(ownerId)
+            const href = `/caldav/${sharePath}`
             calendars.value.push({
-              href: `/caldav/${sharePath}`,
+              href,
               displayName:
                 share.PathOrToken.split('/').filter(Boolean).pop()?.replace('-shared', '') ||
                 'Shared Calendar',
               color: '#3788d8', // Default color
               ctag: '',
-              visible: true,
+              visible: resolveVisibility(href, true),
               isShared: true,
               owner: ownerId,
               sharePathOrToken: share.PathOrToken,
@@ -163,12 +351,13 @@ export function useCalendars() {
         const normalizedHref = normalize(fullHref)
 
         if (!discoveredHrefs.has(normalizedHref)) {
+          const href = fullHref.endsWith('/') ? fullHref : `${fullHref}/`
           calendars.value.push({
-            href: fullHref.endsWith('/') ? fullHref : `${fullHref}/`,
+            href,
             displayName: joined.displayName || 'Shared Calendar',
             color: joined.color || '#3788d8',
             ctag: '',
-            visible: true,
+            visible: resolveVisibility(href, true),
             isShared: true,
             owner: joined.owner || '',
             sharePathOrToken: joined.token,
@@ -179,32 +368,30 @@ export function useCalendars() {
       }
 
       // Identify pending invitations
-      pendingShares.value = allShares.filter(
-        share => {
-          const ownerId = cleanUserId(share.Owner)
-          if (ownerId.toLowerCase().trim() === normalizedCurrentUserId) return false
+      pendingShares.value = allShares.filter((share) => {
+        const ownerId = cleanUserId(share.Owner)
+        if (ownerId.toLowerCase().trim() === normalizedCurrentUserId) return false
 
-          // MUST be enabled by owner to be a valid invitation
-          if (!share.EnabledByOwner) return false
+        // MUST be enabled by owner to be a valid invitation
+        if (!share.EnabledByOwner) return false
 
-          // An invitation is "Pending" if it's NOT enabled by user AND it's STILL hidden (Radicale default)
-          if (share.EnabledByUser || !share.HiddenByUser) return false
+        // An invitation is "Pending" if it's NOT enabled by user AND it's STILL hidden (Radicale default)
+        if (share.EnabledByUser || !share.HiddenByUser) return false
 
-          // If explicitly shared with this user
-          if (share.User) {
-            const normalizedShareUser = share.User.toLowerCase().trim()
-            if (normalizedShareUser === normalizedCurrentUserId) {
-              return true
-            }
+        // If explicitly shared with this user
+        if (share.User) {
+          const normalizedShareUser = share.User.toLowerCase().trim()
+          if (normalizedShareUser === normalizedCurrentUserId) {
+            return true
           }
-
-          // Fallback discovery via path
-          const pathOrToken = share.PathOrToken.toLowerCase()
-          const isOurPath = pathOrToken.includes(`/${normalizedCurrentUserId}/`)
-
-          return isOurPath
         }
-      )
+
+        // Fallback discovery via path
+        const pathOrToken = share.PathOrToken.toLowerCase()
+        const isOurPath = pathOrToken.includes(`/${normalizedCurrentUserId}/`)
+
+        return isOurPath
+      })
 
       // Resolve owner profiles for all pending shares
       for (const share of pendingShares.value) {
@@ -216,7 +403,10 @@ export function useCalendars() {
       error.value = err instanceof Error ? err : new Error('Failed to load calendars')
       console.error('Failed to load calendars:', err)
     } finally {
-      loading.value = false
+      inFlightLoads = Math.max(0, inFlightLoads - 1)
+      if (inFlightLoads === 0) {
+        loading.value = false
+      }
     }
   }
 
@@ -224,28 +414,21 @@ export function useCalendars() {
     await loadCalendars()
   }
 
-  function startPolling() {
-    if (pollInterval) return
-    // Poll for new invitations and calendar updates every 30 seconds
-    pollInterval = setInterval(() => {
-      loadCalendars()
-    }, 30000)
+  if (getCurrentInstance()) {
+    onMounted(() => {
+      activePollSubscribers++
+      if (activePollSubscribers === 1) {
+        startPolling(loadCalendars)
+      }
+    })
+
+    onUnmounted(() => {
+      activePollSubscribers = Math.max(0, activePollSubscribers - 1)
+      if (activePollSubscribers === 0) {
+        stopPolling()
+      }
+    })
   }
-
-  function stopPolling() {
-    if (pollInterval) {
-      clearInterval(pollInterval)
-      pollInterval = null
-    }
-  }
-
-  onMounted(() => {
-    startPolling()
-  })
-
-  onUnmounted(() => {
-    stopPolling()
-  })
 
   async function acceptShare(share: Share) {
     loading.value = true
@@ -300,7 +483,9 @@ export function useCalendars() {
     try {
       const currentUserId = await waitForUserId()
       const normalizedCurrentUserId = (currentUserId || '').toLowerCase().trim()
-      const path = calendar.sharePathOrToken || (calendar.href.startsWith('/caldav/') ? calendar.href.slice(7) : calendar.href)
+      const path =
+        calendar.sharePathOrToken ||
+        (calendar.href.startsWith('/caldav/') ? calendar.href.slice(7) : calendar.href)
 
       // If it's a token share or joined via link, remove from local storage
       if (path.includes('.token') || path.startsWith('/.token') || path.startsWith('.token')) {
@@ -346,7 +531,8 @@ export function useCalendars() {
       if (internalPath) {
         try {
           const pathParts = internalPath.split('/').filter(Boolean)
-          const calendarName = pathParts.length > 0 ? pathParts[pathParts.length - 1] : 'shared-calendar'
+          const calendarName =
+            pathParts.length > 0 ? pathParts[pathParts.length - 1] : 'shared-calendar'
 
           await client.createShare('map', {
             PathMapped: internalPath,
@@ -358,7 +544,10 @@ export function useCalendars() {
           })
           mappedSuccess = true
         } catch (e) {
-          console.warn('Direct mapped share creation not available, falling back to token share:', e)
+          console.warn(
+            'Direct mapped share creation not available, falling back to token share:',
+            e
+          )
         }
       }
 
@@ -412,6 +601,7 @@ export function useCalendars() {
     const calendar = calendars.value.find((c) => c.href === calendarHref)
     if (calendar) {
       calendar.visible = !calendar.visible
+      persistCalendarVisibility(calendar.href, calendar.visible)
     }
   }
 
@@ -419,6 +609,7 @@ export function useCalendars() {
     const calendar = calendars.value.find((c) => c.href === calendarHref)
     if (calendar) {
       calendar.visible = visible
+      persistCalendarVisibility(calendar.href, visible)
     }
   }
 
@@ -438,6 +629,7 @@ export function useCalendars() {
       await client.deleteCalendar(calendarHref)
       // Remove from local state
       calendars.value = calendars.value.filter((c) => c.href !== calendarHref)
+      removeStoredCalendarVisibility(calendarHref)
       return true
     } catch (err) {
       error.value = err instanceof Error ? err : new Error('Failed to delete calendar')

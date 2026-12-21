@@ -1,17 +1,29 @@
 import { useAuthStore, useUserStore } from '@opencloud-eu/web-pkg'
-import { isRef } from 'vue'
+import { unref } from 'vue'
 import { CalDAVError } from './errors'
 
-let authStore: ReturnType<typeof useAuthStore> | null = null
+type AuthStore = ReturnType<typeof useAuthStore>
 
-export function initAuthStore(store: ReturnType<typeof useAuthStore>): void {
+let authStore: AuthStore | null = null
+
+export function initAuthStore(store: AuthStore | null): void {
   authStore = store
 }
 
+function resolveAuthStore(): AuthStore | null {
+  if (authStore) return authStore
+  try {
+    return useAuthStore()
+  } catch {
+    return null
+  }
+}
+
 export function getAccessToken(): string | null {
-  if (!authStore) return null
-  const store = authStore as unknown as Record<string, unknown>
-  return readStringMaybeRef(store.accessToken)
+  const store = resolveAuthStore()
+  if (!store) return null
+  const token = unref(store.accessToken)
+  return typeof token === 'string' && token.length > 0 ? token : null
 }
 
 export function getAuthHeaders(): Record<string, string> {
@@ -23,29 +35,14 @@ export function getAuthHeaders(): Record<string, string> {
 }
 
 export function getUserId(): string | null {
-  if (!authStore) return null
-  const store = authStore as unknown as Record<string, unknown>
-  const userInfo = unwrapMaybeRef(store.userInfo)
-  if (!userInfo || typeof userInfo !== 'object') {
-    // Try userStore as fallback
-    try {
-      const userStore = useUserStore()
-      if (userStore.user) {
-        return userStore.user.id || userStore.user.onPremisesSamAccountName || userStore.user.mail || null
-      }
-    } catch {
-      // Ignore
-    }
+  try {
+    const userStore = useUserStore()
+    const user = unref(userStore.user)
+    if (!user) return null
+    return user.id || user.onPremisesSamAccountName || user.mail || null
+  } catch {
     return null
   }
-
-  const info = userInfo as Record<string, unknown>
-  return (
-    readStringMaybeRef(info.id) ||
-    readStringMaybeRef(info.mail) ||
-    readStringMaybeRef(info.username) ||
-    readStringMaybeRef(info.email)
-  )
 }
 
 export async function waitForUserId(timeoutMs = 5000): Promise<string | null> {
@@ -53,7 +50,7 @@ export async function waitForUserId(timeoutMs = 5000): Promise<string | null> {
   while (Date.now() - start < timeoutMs) {
     const id = getUserId()
     if (id) return id
-    await new Promise(resolve => setTimeout(resolve, 100))
+    await new Promise((resolve) => setTimeout(resolve, 100))
   }
   return null
 }
@@ -99,16 +96,14 @@ function normalizeCalDAVUrl(url: string): string {
     throw new CalDAVError('Refusing cross-origin CalDAV request')
   }
 
-  if (
-    !(
-      parsed.pathname === '/caldav' ||
-      parsed.pathname.startsWith('/caldav/') ||
-      parsed.pathname === '/carddav' ||
-      parsed.pathname.startsWith('/carddav/') ||
-      parsed.pathname.startsWith('/.sharing/') ||
-      parsed.pathname.startsWith('/.token/')
-    )
-  ) {
+  if (!(
+    parsed.pathname === '/caldav' ||
+    parsed.pathname.startsWith('/caldav/') ||
+    parsed.pathname === '/carddav' ||
+    parsed.pathname.startsWith('/carddav/') ||
+    parsed.pathname.startsWith('/.sharing/') ||
+    parsed.pathname.startsWith('/.token/')
+  )) {
     throw new CalDAVError('Refusing request outside CalDAV/CardDAV endpoint')
   }
 
@@ -126,13 +121,4 @@ function assertSafeHeaderValue(headerName: string, value: string): void {
   if (/[\r\n]/.test(value)) {
     throw new CalDAVError(`Invalid ${headerName} header value`)
   }
-}
-
-function unwrapMaybeRef(value: unknown): unknown {
-  return isRef(value) ? value.value : value
-}
-
-function readStringMaybeRef(value: unknown): string | null {
-  const unwrapped = unwrapMaybeRef(value)
-  return typeof unwrapped === 'string' && unwrapped.length > 0 ? unwrapped : null
 }

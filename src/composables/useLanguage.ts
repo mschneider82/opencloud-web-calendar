@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, effectScope, ref, unref, watch, type EffectScope } from 'vue'
 import { useUserStore } from '@opencloud-eu/web-pkg'
 import {
   translations,
@@ -7,8 +7,16 @@ import {
   type SupportedLanguage
 } from '../i18n/translations'
 
-// Singleton state for language
-let currentLanguage: SupportedLanguage = defaultLanguage
+type UserStore = ReturnType<typeof useUserStore>
+
+interface LegacyNavigator extends Navigator {
+  userLanguage?: string
+}
+
+// Reactive singleton state for language
+const currentLanguage = ref<SupportedLanguage>(defaultLanguage)
+let languageSyncScope: EffectScope | null = null
+let syncedUserStore: UserStore | null = null
 
 /**
  * Detects the user's preferred language from multiple sources:
@@ -26,7 +34,8 @@ function detectLanguage(userPreferredLanguage?: string): SupportedLanguage {
   }
 
   // 2. Check browser language
-  const browserLang = navigator.language || (navigator as any).userLanguage || ''
+  const nav = typeof navigator !== 'undefined' ? (navigator as LegacyNavigator) : null
+  const browserLang = nav?.language || nav?.userLanguage || ''
   if (browserLang) {
     const shortLang = browserLang.split('-')[0].toLowerCase()
     if (supportedLanguages.includes(shortLang as SupportedLanguage)) {
@@ -38,33 +47,68 @@ function detectLanguage(userPreferredLanguage?: string): SupportedLanguage {
   return defaultLanguage
 }
 
+function getUserStoreSafe(): UserStore | null {
+  try {
+    return useUserStore()
+  } catch {
+    return null
+  }
+}
+
+function syncWithUserStore(userStore: UserStore | null): void {
+  if (!userStore) {
+    if (languageSyncScope) {
+      languageSyncScope.stop()
+      languageSyncScope = null
+      syncedUserStore = null
+    }
+    currentLanguage.value = detectLanguage()
+    return
+  }
+
+  if (syncedUserStore === userStore && languageSyncScope) {
+    currentLanguage.value = detectLanguage(unref(userStore.user)?.preferredLanguage)
+    return
+  }
+
+  if (languageSyncScope) {
+    languageSyncScope.stop()
+  }
+
+  syncedUserStore = userStore
+  languageSyncScope = effectScope(true)
+  languageSyncScope.run(() => {
+    watch(
+      () => unref(userStore.user)?.preferredLanguage,
+      (preferredLanguage) => {
+        currentLanguage.value = detectLanguage(preferredLanguage)
+      },
+      { immediate: true, flush: 'sync' }
+    )
+  })
+}
+
 /**
  * Initialize language from OpenCloud user profile
  * Call this early in the app lifecycle
  */
 export function initLanguage(): SupportedLanguage {
-  try {
-    const userStore = useUserStore()
-    currentLanguage = detectLanguage(userStore.user?.preferredLanguage)
-  } catch {
-    // userStore might not be available yet, use browser detection
-    currentLanguage = detectLanguage()
-  }
-  return currentLanguage
+  syncWithUserStore(getUserStoreSafe())
+  return currentLanguage.value
 }
 
 /**
  * Get current language
  */
 export function getLanguage(): SupportedLanguage {
-  return currentLanguage
+  return currentLanguage.value
 }
 
 /**
  * Translate a string to the current language
  */
 export function t(key: string, params?: Record<string, string>): string {
-  const langStrings = translations[currentLanguage] || translations[defaultLanguage]
+  const langStrings = translations[currentLanguage.value] || translations[defaultLanguage]
   let translated = (langStrings as Record<string, string>)[key] || key
 
   // Replace parameters like %{name}
@@ -81,16 +125,19 @@ export function t(key: string, params?: Record<string, string>): string {
  * Composable for using translations in Vue components
  */
 export function useLanguage() {
-  const userStore = useUserStore()
+  const userStore = getUserStoreSafe()
+  syncWithUserStore(userStore)
 
   const language = computed<SupportedLanguage>(() => {
-    // Re-detect when user changes (reactive)
-    return detectLanguage(userStore.user?.preferredLanguage)
+    if (userStore) {
+      return detectLanguage(unref(userStore.user)?.preferredLanguage)
+    }
+    return currentLanguage.value
   })
 
   // Update singleton when language changes
   const updateLanguage = () => {
-    currentLanguage = language.value
+    currentLanguage.value = language.value
   }
 
   return {
@@ -104,5 +151,5 @@ export function useLanguage() {
  * Get FullCalendar locale string
  */
 export function getFullCalendarLocale(): string {
-  return currentLanguage
+  return currentLanguage.value
 }

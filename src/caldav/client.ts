@@ -18,18 +18,8 @@ import {
   type CreateCalendarData,
   type UpdateCalendarData
 } from './calendar-management'
-import {
-  fetchTodos,
-  createTodo,
-  updateTodo,
-  deleteTodo
-} from './todos'
-import {
-  fetchJournals,
-  createJournal,
-  updateJournal,
-  deleteJournal
-} from './journals'
+import { fetchTodos, createTodo, updateTodo, deleteTodo } from './todos'
+import { fetchJournals, createJournal, updateJournal, deleteJournal } from './journals'
 import { fetchFreeBusy } from './freebusy'
 import {
   discoverAddressBooks,
@@ -54,9 +44,15 @@ import type {
   TodoFormData
 } from '../types/calendar'
 
-export { CalDAVError, AuthenticationError, NotFoundError, ConflictError, NetworkError } from './errors'
+export {
+  CalDAVError,
+  AuthenticationError,
+  NotFoundError,
+  ConflictError,
+  NetworkError
+} from './errors'
 export type { CreateCalendarData, UpdateCalendarData } from './calendar-management'
-export type { Share, ShareInfo, ShareType } from './sharing'
+export type { Share, ShareInfo, ShareType, CreateShareData, UpdateShareData } from './sharing'
 
 export interface CalDAVClient {
   discoverCalendars(): Promise<Calendar[]>
@@ -68,7 +64,11 @@ export interface CalDAVClient {
   moveEvent(event: CalendarEvent, formData: EventFormData): Promise<CalendarEvent>
   deleteEvent(event: CalendarEvent): Promise<void>
   fetchSingleEvent(href: string): Promise<CalendarEvent | null>
-  updateEventOccurrence(event: CalendarEvent, recurrenceId: string, formData: EventFormData): Promise<void>
+  updateEventOccurrence(
+    event: CalendarEvent,
+    recurrenceId: string,
+    formData: EventFormData
+  ): Promise<void>
   deleteEventOccurrence(event: CalendarEvent, recurrenceId: string): Promise<void>
   updateEventSeries(event: CalendarEvent, formData: EventFormData): Promise<void>
   createCalendar(calendarHomeUrl: string, data: CreateCalendarData): Promise<Calendar>
@@ -100,9 +100,15 @@ export interface CalDAVClient {
 
   // Sharing methods
   getSharingInfo(): Promise<sharing.ShareInfo>
-  listShares(type?: sharing.ShareType, filter?: { PathOrToken?: string; PathMapped?: string }): Promise<sharing.Share[]>
-  createShare(type: 'map' | 'token', data: any): Promise<{ PathOrToken: string }>
-  updateShare(type: 'map' | 'token', data: any): Promise<void>
+  listShares(
+    type?: sharing.ShareType,
+    filter?: { PathOrToken?: string; PathMapped?: string }
+  ): Promise<sharing.Share[]>
+  createShare(
+    type: 'map' | 'token',
+    data: sharing.CreateShareData
+  ): Promise<{ PathOrToken: string }>
+  updateShare(type: 'map' | 'token', data: sharing.UpdateShareData): Promise<void>
   deleteShare(type: 'map' | 'token', PathOrToken: string): Promise<void>
   enableShare(type: 'map' | 'token', PathOrToken: string): Promise<void>
   disableShare(type: 'map' | 'token', PathOrToken: string): Promise<void>
