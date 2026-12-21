@@ -1,5 +1,5 @@
 # This adds routes to the proxy. Forwarding
-# request on '/carddav/', '/caldav/' and the respective '/.well-knwown'
+# requests on '/carddav/', '/caldav/' and the respective '/.well-known'
 # endpoints to the radicale container and setting the required headers.
 additional_policies:
   - name: default
@@ -28,10 +28,10 @@ additional_policies:
         skip_x_access_token: true
         additional_headers:
           - X-Script-Name: /carddav
-# To enable the radicale web UI add this rule.
-# "unprotected" is True because the Web UI itself ask for
-# the password.
-# Also set "type" to "internal" in the config/radicale/config
+      # To enable the radicale web UI add this rule.
+      # "unprotected" is True because the Web UI itself ask for
+      # the password.
+      # Also set "type" to "internal" in the config/radicale/config
       - endpoint: /caldav/.web/
         backend: http://radicale:5232/
         unprotected: true

@@ -8,7 +8,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -23,25 +23,47 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      - run: pnpm install --frozen-lockfile
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
-      - run: pnpm build
+      - name: Type check
+        run: pnpm check:types
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Format check
+        run: pnpm format:check
+
+      - name: Unit tests
+        run: pnpm test:unit -- --run
+
+      - name: Build
+        run: pnpm build
 
       - name: Create release archive
         run: |
-          mkdir web-calendar
-          cp -r dist/* web-calendar/
+          test -f dist/manifest.json
+          test -f dist/csp.defaults.yaml
+          rm -rf web-calendar web-calendar.zip web-calendar.zip.sha256
+          mkdir -p web-calendar
+          cp -r dist/. web-calendar/
           zip -r web-calendar.zip web-calendar
+          sha256sum web-calendar.zip > web-calendar.zip.sha256
 
       - uses: actions/upload-artifact@v7
         with:
           name: web-calendar
-          path: web-calendar.zip
+          path: |
+            web-calendar.zip
+            web-calendar.zip.sha256
 
   release:
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@v7
         with:
@@ -49,5 +71,7 @@ jobs:
 
       - uses: softprops/action-gh-release@v3
         with:
-          files: web-calendar.zip
+          files: |
+            web-calendar.zip
+            web-calendar.zip.sha256
           generate_release_notes: true

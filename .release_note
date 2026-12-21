@@ -1,5 +1,11 @@
-skeleton-{{ .Version }}
+web-calendar {{ .Version }}
 
-## How to use
-Download the attached release artifact "skeleton-{{ .Version }}.zip" and extract it. Then read in the README.md file
-for further instructions on how to develop your own OpenCloud web app from the provided app skeleton.
+## Installation & Upgrade
+
+Download `web-calendar.zip` (and `web-calendar.zip.sha256`) from this release, or run the update script:
+
+```bash
+./scripts/update.sh --dir /var/lib/opencloud/web/assets/apps/web-calendar --version {{ .Version }}
+```
+
+For manual installation, OpenCloud 9.3.0 per-app CSP setup, and CalDAV/CardDAV proxy configuration, see [README.md](README.md).

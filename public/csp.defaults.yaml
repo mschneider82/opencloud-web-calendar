@@ -1,0 +1,11 @@
+# Default Content Security Policy directives required by the web-calendar app.
+# OpenCloud 9.3.0+ automatically merges per-app CSP files when
+# PROXY_CSP_CONFIG_FILE_LOCATION includes app glob paths, e.g.:
+#   /web/apps/*/csp.yaml,/web/apps/*/csp.defaults.yaml,/etc/opencloud/csp.yaml
+directives:
+  connect-src:
+    - "'self'"
+    - 'https://nominatim.openstreetmap.org/'
+  font-src:
+    - "'self'"
+    - 'data:'

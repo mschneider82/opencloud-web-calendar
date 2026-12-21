@@ -1,6 +1,6 @@
 services:
   opencloud:
-    image: ${OC_IMAGE:-opencloudeu/opencloud-rolling:latest}
+    image: ${OC_IMAGE:-opencloudeu/opencloud:9.3.0}
     networks:
       - opencloud-net
     entrypoint: /bin/sh
@@ -14,7 +14,7 @@ services:
       PROXY_ENABLE_BASIC_AUTH: false
       PROXY_TLS: 'false'
       WEB_ASSET_APPS_PATH: /web/apps
-      PROXY_CSP_CONFIG_FILE_LOCATION: /etc/opencloud/csp.yaml
+      PROXY_CSP_CONFIG_FILE_LOCATION: '/web/apps/*/csp.yaml,/web/apps/*/csp.defaults.yaml,/etc/opencloud/csp.yaml'
     labels:
       traefik.enable: true
       traefik.http.routers.opencloud.tls: true
@@ -26,7 +26,7 @@ services:
       - ./dev/docker/opencloud/apps.yaml:/etc/opencloud/apps.yaml
       - ./dev/docker/opencloud/proxy.yaml:/etc/opencloud/proxy.yaml
       - ./dev/docker/opencloud/csp.yaml:/etc/opencloud/csp.yaml
-      - ./dist:/web/apps/skeleton
+      - ./dist:/web/apps/web-calendar
     depends_on:
       - traefik
 
@@ -91,25 +91,35 @@ services:
 
   builder:
     image: node:22-alpine
+    user: '${UID:-1000}:${GID:-1000}'
     working_dir: /app
     volumes:
       - ./:/app
     environment:
       - CI=true
+      - HOME=/tmp
       - COREPACK_HOME=/tmp/corepack
-    command: sh -c "corepack enable && pnpm install && pnpm build"
+      - XDG_CACHE_HOME=/tmp/.cache
+      - XDG_DATA_HOME=/tmp/.local/share
+    command: >-
+      sh -c 'mkdir -p /tmp/bin && corepack enable --install-directory /tmp/bin && export PATH="/tmp/bin:$$PATH" && pnpm install --frozen-lockfile && pnpm build'
     profiles:
       - tools
 
   builder-watch:
     image: node:22-alpine
+    user: '${UID:-1000}:${GID:-1000}'
     working_dir: /app
     volumes:
       - ./:/app
     environment:
       - CI=true
+      - HOME=/tmp
       - COREPACK_HOME=/tmp/corepack
-    command: sh -c "corepack enable && pnpm install && pnpm build:w"
+      - XDG_CACHE_HOME=/tmp/.cache
+      - XDG_DATA_HOME=/tmp/.local/share
+    command: >-
+      sh -c 'mkdir -p /tmp/bin && corepack enable --install-directory /tmp/bin && export PATH="/tmp/bin:$$PATH" && pnpm install --frozen-lockfile && pnpm build:w'
     profiles:
       - tools
 
