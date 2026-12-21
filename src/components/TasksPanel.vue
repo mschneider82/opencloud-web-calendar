@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { t, getLanguage } from '../composables/useLanguage'
+import { useTheme } from '../composables/useTheme'
 import { formatDateForInput } from '../utils/date'
 import type { Calendar, CalendarTodo, TodoFormData, TodoStatus } from '../types/calendar'
 
@@ -19,6 +20,7 @@ const emit = defineEmits<{
 }>()
 
 const locale = computed(() => getLanguage())
+const { theme, direction } = useTheme()
 const searchQuery = ref('')
 const statusFilter = ref<'all' | 'open' | 'completed' | 'overdue'>('open')
 const quickTitle = ref('')
@@ -58,7 +60,9 @@ const filteredTodos = computed(() => {
   const now = new Date()
   const q = searchQuery.value.trim().toLowerCase()
   const visibleHrefs = new Set(
-    props.calendars.filter((c) => c.visible).map((c) => (c.href.endsWith('/') ? c.href : `${c.href}/`))
+    props.calendars
+      .filter((c) => c.visible)
+      .map((c) => (c.href.endsWith('/') ? c.href : `${c.href}/`))
   )
 
   return props.todos
@@ -252,7 +256,7 @@ const statuses: Array<{ value: TodoStatus; label: string }> = [
       <div class="ext:flex ext:flex-wrap ext:items-center ext:justify-between ext:gap-2">
         <div class="ext:flex ext:rounded ext:border ext:border-gray-300 ext:overflow-hidden">
           <button
-            v-for="tab in (['open', 'all', 'overdue', 'completed'] as const)"
+            v-for="tab in ['open', 'all', 'overdue', 'completed'] as const"
             :key="tab"
             type="button"
             class="ext:px-3 ext:py-1 ext:text-xs ext:font-medium ext:border-l first:ext:border-l-0 ext:border-gray-300"
@@ -295,7 +299,12 @@ const statuses: Array<{ value: TodoStatus; label: string }> = [
               stroke="currentColor"
               viewBox="0 0 24 24"
             >
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+              />
             </svg>
           </button>
         </div>
@@ -348,7 +357,10 @@ const statuses: Array<{ value: TodoStatus; label: string }> = [
               </span>
             </div>
 
-            <p v-if="todo.description" class="ext:text-xs ext:text-gray-600 ext:mt-0.5 ext:line-clamp-2">
+            <p
+              v-if="todo.description"
+              class="ext:text-xs ext:text-gray-600 ext:mt-0.5 ext:line-clamp-2"
+            >
               {{ todo.description }}
             </p>
 
@@ -388,7 +400,12 @@ const statuses: Array<{ value: TodoStatus; label: string }> = [
             @click="emit('delete', todo)"
           >
             <svg class="ext:w-4 ext:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+              />
             </svg>
           </button>
         </li>
@@ -399,24 +416,42 @@ const statuses: Array<{ value: TodoStatus; label: string }> = [
     <Teleport to="body">
       <div
         v-if="editorOpen"
-        class="ext:fixed ext:inset-0 ext:z-50 ext:flex ext:items-center ext:justify-center ext:bg-black/50 ext:p-4"
+        class="web-calendar-root ext:fixed ext:inset-0 ext:z-50 ext:flex ext:items-center ext:justify-center ext:bg-black/50 ext:p-4"
+        :data-calendar-theme="theme"
+        :dir="direction"
         @click.self="editorOpen = false"
       >
-        <div class="ext:bg-white ext:rounded-lg ext:shadow-xl ext:w-full ext:max-w-lg ext:max-h-[90vh] ext:flex ext:flex-col">
+        <div
+          class="ext:bg-white ext:rounded-lg ext:shadow-xl ext:w-full ext:max-w-lg ext:max-h-[90vh] ext:flex ext:flex-col"
+        >
           <div class="ext:px-6 ext:py-4 ext:border-b ext:flex ext:items-center ext:justify-between">
             <h2 class="ext:text-lg ext:font-semibold ext:text-gray-900">
               {{ editingTodo ? t('Edit Task') : t('New Task') }}
             </h2>
-            <button type="button" class="ext:text-gray-500 hover:ext:text-gray-700" @click="editorOpen = false">
+            <button
+              type="button"
+              class="ext:text-gray-500 hover:ext:text-gray-700"
+              @click="editorOpen = false"
+            >
               <svg class="ext:w-5 ext:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M6 18L18 6M6 6l12 12"
+                />
               </svg>
             </button>
           </div>
 
-          <form class="ext:px-6 ext:py-4 ext:space-y-4 ext:overflow-y-auto ext:flex-1" @submit.prevent="handleSave">
+          <form
+            class="ext:px-6 ext:py-4 ext:space-y-4 ext:overflow-y-auto ext:flex-1"
+            @submit.prevent="handleSave"
+          >
             <div>
-              <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{ t('Title') }}</label>
+              <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{
+                t('Title')
+              }}</label>
               <input
                 v-model="form.summary"
                 type="text"
@@ -426,7 +461,9 @@ const statuses: Array<{ value: TodoStatus; label: string }> = [
             </div>
 
             <div v-if="!editingTodo">
-              <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{ t('Calendar') }}</label>
+              <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{
+                t('Calendar')
+              }}</label>
               <select
                 v-model="form.calendarHref"
                 class="ext:w-full ext:px-3 ext:py-2 ext:text-sm ext:border ext:border-gray-300 ext:rounded"
@@ -439,7 +476,9 @@ const statuses: Array<{ value: TodoStatus; label: string }> = [
 
             <div class="ext:grid ext:grid-cols-2 ext:gap-3">
               <div>
-                <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{ t('Due Date') }}</label>
+                <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{
+                  t('Due Date')
+                }}</label>
                 <input
                   v-model="dueDateInput"
                   type="date"
@@ -447,7 +486,9 @@ const statuses: Array<{ value: TodoStatus; label: string }> = [
                 />
               </div>
               <div>
-                <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{ t('Priority') }}</label>
+                <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{
+                  t('Priority')
+                }}</label>
                 <select
                   v-model.number="form.priority"
                   class="ext:w-full ext:px-3 ext:py-2 ext:text-sm ext:border ext:border-gray-300 ext:rounded"
@@ -462,7 +503,9 @@ const statuses: Array<{ value: TodoStatus; label: string }> = [
 
             <div class="ext:grid ext:grid-cols-2 ext:gap-3">
               <div>
-                <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{ t('Status') }}</label>
+                <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{
+                  t('Status')
+                }}</label>
                 <select
                   v-model="form.status"
                   class="ext:w-full ext:px-3 ext:py-2 ext:text-sm ext:border ext:border-gray-300 ext:rounded"
@@ -489,7 +532,9 @@ const statuses: Array<{ value: TodoStatus; label: string }> = [
 
             <!-- Categories -->
             <div>
-              <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{ t('Categories') }}</label>
+              <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{
+                t('Categories')
+              }}</label>
               <div class="ext:flex ext:flex-wrap ext:gap-1.5 ext:mb-1.5">
                 <span
                   v-for="cat in form.categories || []"
@@ -497,7 +542,9 @@ const statuses: Array<{ value: TodoStatus; label: string }> = [
                   class="ext:inline-flex ext:items-center ext:gap-1 ext:px-2 ext:py-0.5 ext:text-xs ext:bg-blue-100 ext:text-blue-700 ext:rounded-full"
                 >
                   #{{ cat }}
-                  <button type="button" class="hover:ext:text-red-600" @click="removeCategory(cat)">×</button>
+                  <button type="button" class="hover:ext:text-red-600" @click="removeCategory(cat)">
+                    ×
+                  </button>
                 </span>
               </div>
               <input
@@ -510,7 +557,9 @@ const statuses: Array<{ value: TodoStatus; label: string }> = [
             </div>
 
             <div>
-              <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{ t('Description') }}</label>
+              <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{
+                t('Description')
+              }}</label>
               <textarea
                 v-model="form.description"
                 rows="3"
@@ -519,7 +568,9 @@ const statuses: Array<{ value: TodoStatus; label: string }> = [
             </div>
           </form>
 
-          <div class="ext:px-6 ext:py-4 ext:border-t ext:bg-gray-50 ext:flex ext:items-center ext:justify-between">
+          <div
+            class="ext:px-6 ext:py-4 ext:border-t ext:bg-gray-50 ext:flex ext:items-center ext:justify-between"
+          >
             <div>
               <button
                 v-if="editingTodo && !isReadOnly(editingTodo)"

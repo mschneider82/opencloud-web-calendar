@@ -37,10 +37,12 @@ const emit = defineEmits<{
 <template>
   <aside
     :class="[
-      'ext:w-60 sm:ext:w-64 ext:border-r ext:border-gray-200 ext:bg-gray-50 ext:overflow-y-auto ext:shrink-0',
-      'ext:absolute ext:inset-y-0 ext:left-0 ext:z-20 ext:transition-transform ext:duration-200 ext:will-change-transform',
+      'ext:w-60 sm:ext:w-64 ext:border-e ext:border-gray-200 ext:bg-gray-50 ext:overflow-y-auto ext:shrink-0',
+      'ext:absolute ext:inset-y-0 ext:start-0 ext:z-20 ext:transition-transform ext:duration-200 ext:will-change-transform',
       'sm:ext:static sm:ext:z-auto sm:ext:transition-none sm:ext:shadow-none',
-      isOpen ? 'ext:translate-x-0 ext:shadow-lg' : 'ext:-translate-x-full sm:ext:translate-x-0'
+      isOpen
+        ? 'ext:translate-x-0 ext:shadow-lg'
+        : 'ext:-translate-x-full ext:rtl:translate-x-full sm:ext:translate-x-0'
     ]"
   >
     <div class="ext:p-4">
@@ -53,7 +55,9 @@ const emit = defineEmits<{
 
       <!-- Pending Shares Section -->
       <div v-if="pendingShares && pendingShares.length > 0" class="ext:mb-6">
-        <h3 class="ext:text-xs ext:font-semibold ext:text-gray-500 ext:uppercase ext:tracking-wider ext:mb-2">
+        <h3
+          class="ext:text-xs ext:font-semibold ext:text-gray-500 ext:uppercase ext:tracking-wider ext:mb-2"
+        >
           {{ t('Pending Invitations') }}
         </h3>
         <ul class="ext:space-y-2">
@@ -62,8 +66,11 @@ const emit = defineEmits<{
             :key="share.PathOrToken"
             class="ext:p-2 ext:bg-white ext:border ext:border-yellow-200 ext:rounded-md ext:shadow-sm"
           >
-            <div class="ext:text-sm font-medium ext:text-gray-900 ext:truncate ext:mb-1">
-              {{ share.PathOrToken.split('/').filter(Boolean).pop()?.replace('-shared', '') || t('Calendar') }}
+            <div class="ext:text-sm ext:font-medium ext:text-gray-900 ext:truncate ext:mb-1">
+              {{
+                share.PathOrToken.split('/').filter(Boolean).pop()?.replace('-shared', '') ||
+                t('Calendar')
+              }}
             </div>
             <div class="ext:text-xs ext:text-gray-500 ext:truncate ext:mb-2">
               {{ t('From:') }} {{ userProfiles?.[share.Owner] || share.Owner }}
@@ -107,7 +114,12 @@ const emit = defineEmits<{
               stroke="currentColor"
               viewBox="0 0 24 24"
             >
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+              />
             </svg>
           </button>
           <button
@@ -117,7 +129,12 @@ const emit = defineEmits<{
             @click="emit('import')"
           >
             <svg class="ext:w-5 ext:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"
+              />
             </svg>
           </button>
           <button
@@ -127,7 +144,12 @@ const emit = defineEmits<{
             @click="emit('create')"
           >
             <svg class="ext:w-5 ext:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M12 4v16m8-8H4"
+              />
             </svg>
           </button>
         </div>
@@ -175,8 +197,18 @@ const emit = defineEmits<{
                 :title="t('Edit calendar')"
                 @click.stop="emit('edit', calendar)"
               >
-                <svg class="ext:w-3.5 ext:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                <svg
+                  class="ext:w-3.5 ext:h-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+                  />
                 </svg>
               </button>
               <!-- Export calendar (.ics) -->
@@ -186,8 +218,18 @@ const emit = defineEmits<{
                 :title="t('Export calendar (.ics)')"
                 @click.stop="emit('export', calendar)"
               >
-                <svg class="ext:w-3.5 ext:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                <svg
+                  class="ext:w-3.5 ext:h-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                  />
                 </svg>
               </button>
               <!-- Share calendar -->
@@ -198,8 +240,18 @@ const emit = defineEmits<{
                 :title="t('Share calendar')"
                 @click.stop="emit('share', calendar.href)"
               >
-                <svg class="ext:w-3.5 ext:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                <svg
+                  class="ext:w-3.5 ext:h-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
+                  />
                 </svg>
               </button>
               <!-- Delete / Leave -->
@@ -209,10 +261,27 @@ const emit = defineEmits<{
                 :title="calendar.isShared ? t('Leave calendar') : t('Delete calendar')"
                 @click.stop="emit('delete', calendar.href)"
               >
-                <svg v-if="calendar.isShared" class="ext:w-3.5 ext:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                <svg
+                  v-if="calendar.isShared"
+                  class="ext:w-3.5 ext:h-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+                  />
                 </svg>
-                <svg v-else class="ext:w-3.5 ext:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg
+                  v-else
+                  class="ext:w-3.5 ext:h-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
                   <path
                     stroke-linecap="round"
                     stroke-linejoin="round"
@@ -223,12 +292,17 @@ const emit = defineEmits<{
               </button>
             </div>
           </div>
-          <div v-if="calendar.isShared" class="ext:pl-9 ext:text-[10px] ext:text-gray-500 ext:truncate">
-            <span v-if="calendar.owner">{{ t('Shared by:') }} {{ userProfiles?.[calendar.owner] || calendar.owner }}</span>
+          <div
+            v-if="calendar.isShared"
+            class="ext:ps-9 ext:text-[10px] ext:text-gray-500 ext:truncate"
+          >
+            <span v-if="calendar.owner"
+              >{{ t('Shared by:') }} {{ userProfiles?.[calendar.owner] || calendar.owner }}</span
+            >
             <span v-else>{{ t('Shared via link') }}</span>
             <span v-if="calendar.readOnly" class="ext:text-gray-400"> ({{ t('Read only') }})</span>
           </div>
-          <div v-else-if="calendar.readOnly" class="ext:pl-9 ext:text-[10px] ext:text-gray-400">
+          <div v-else-if="calendar.readOnly" class="ext:ps-9 ext:text-[10px] ext:text-gray-400">
             {{ t('Read only') }}
           </div>
         </li>
@@ -236,16 +310,22 @@ const emit = defineEmits<{
 
       <!-- Overlays Section (Tasks due dates + Contact Birthdays) -->
       <div class="ext:mt-6 ext:pt-4 ext:border-t ext:border-gray-200">
-        <h3 class="ext:text-xs ext:font-semibold ext:text-gray-500 ext:uppercase ext:tracking-wider ext:mb-2.5">
+        <h3
+          class="ext:text-xs ext:font-semibold ext:text-gray-500 ext:uppercase ext:tracking-wider ext:mb-2.5"
+        >
           {{ t('Overlays') }}
         </h3>
         <div class="ext:space-y-2">
-          <label class="ext:flex ext:items-center ext:gap-2 ext:text-xs ext:text-gray-700 ext:cursor-pointer">
+          <label
+            class="ext:flex ext:items-center ext:gap-2 ext:text-xs ext:text-gray-700 ext:cursor-pointer"
+          >
             <input
               type="checkbox"
               :checked="showTasksOnCalendar"
               class="ext:w-3.5 ext:h-3.5 ext:rounded ext:border-gray-300"
-              @change="emit('update:showTasksOnCalendar', ($event.target as HTMLInputElement).checked)"
+              @change="
+                emit('update:showTasksOnCalendar', ($event.target as HTMLInputElement).checked)
+              "
             />
             <span>{{ t('Show tasks with due dates') }}</span>
           </label>
@@ -257,7 +337,9 @@ const emit = defineEmits<{
               type="checkbox"
               :checked="showBirthdaysOnCalendar"
               class="ext:w-3.5 ext:h-3.5 ext:rounded ext:border-gray-300"
-              @change="emit('update:showBirthdaysOnCalendar', ($event.target as HTMLInputElement).checked)"
+              @change="
+                emit('update:showBirthdaysOnCalendar', ($event.target as HTMLInputElement).checked)
+              "
             />
             <span>{{ t('Show contact birthdays') }}</span>
           </label>

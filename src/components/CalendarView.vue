@@ -4,16 +4,25 @@ import FullCalendar from '@fullcalendar/vue3'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
 import interactionPlugin from '@fullcalendar/interaction'
-import type { CalendarOptions, EventInput, EventClickArg, DateSelectArg, EventDropArg, DatesSetArg } from '@fullcalendar/core'
+import type {
+  CalendarOptions,
+  EventInput,
+  EventClickArg,
+  DateSelectArg,
+  EventDropArg,
+  DatesSetArg
+} from '@fullcalendar/core'
 import type { EventResizeDoneArg } from '@fullcalendar/interaction'
 import type { CalendarEvent, Calendar } from '../types/calendar'
 import { getFullCalendarLocale } from '../composables/useLanguage'
+import { useTheme, type TextDirection } from '../composables/useTheme'
 
 const props = defineProps<{
   events: CalendarEvent[]
   calendars: readonly Calendar[]
   currentDate: Date
   viewType: 'dayGridMonth' | 'timeGridWeek' | 'timeGridDay'
+  direction?: TextDirection
 }>()
 
 const emit = defineEmits<{
@@ -26,6 +35,7 @@ const emit = defineEmits<{
 
 const calendarRef = ref<InstanceType<typeof FullCalendar> | null>(null)
 const lastEmittedDate = ref<number>(0)
+const { direction: detectedDirection } = useTheme()
 
 const calendarColorMap = computed(() => {
   const map = new Map<string, string>()
@@ -72,6 +82,7 @@ const calendarOptions = computed<CalendarOptions>(() => ({
   initialDate: props.currentDate,
   headerToolbar: false,
   locale: getFullCalendarLocale(),
+  direction: props.direction ?? detectedDirection.value,
   events: fullCalendarEvents.value,
   editable: true,
   selectable: true,

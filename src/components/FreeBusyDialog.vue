@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 import { getCalDAVClient } from '../caldav/client'
 import { t } from '../composables/useLanguage'
+import { useTheme } from '../composables/useTheme'
 import { formatDateForInput } from '../utils/date'
 import type { Calendar, FreeBusyPeriod, FreeBusyResult } from '../types/calendar'
 
@@ -16,6 +17,7 @@ const emit = defineEmits<{
 }>()
 
 const client = getCalDAVClient()
+const { theme, direction } = useTheme()
 const selectedDate = ref(formatDateForInput(props.initialDate || new Date()))
 const selectedCalendarHrefs = ref<string[]>([])
 const loading = ref(false)
@@ -116,11 +118,17 @@ function formatPeriodTooltip(period: FreeBusyPeriod): string {
   <Teleport to="body">
     <div
       v-if="isOpen"
-      class="ext:fixed ext:inset-0 ext:z-50 ext:flex ext:items-center ext:justify-center ext:p-4 ext:bg-black/50"
+      class="web-calendar-root ext:fixed ext:inset-0 ext:z-50 ext:flex ext:items-center ext:justify-center ext:p-4 ext:bg-black/50"
+      :data-calendar-theme="theme"
+      :dir="direction"
       @click.self="emit('close')"
     >
-      <div class="ext:bg-white ext:rounded-lg ext:shadow-xl ext:w-full ext:max-w-4xl ext:max-h-[90vh] ext:flex ext:flex-col">
-        <div class="ext:px-6 ext:py-4 ext:border-b ext:border-gray-200 ext:flex ext:items-center ext:justify-between">
+      <div
+        class="ext:bg-white ext:rounded-lg ext:shadow-xl ext:w-full ext:max-w-4xl ext:max-h-[90vh] ext:flex ext:flex-col"
+      >
+        <div
+          class="ext:px-6 ext:py-4 ext:border-b ext:border-gray-200 ext:flex ext:items-center ext:justify-between"
+        >
           <h2 class="ext:text-lg ext:font-semibold ext:text-gray-900">
             {{ t('Free / Busy Availability') }}
           </h2>
@@ -130,7 +138,12 @@ function formatPeriodTooltip(period: FreeBusyPeriod): string {
             @click="emit('close')"
           >
             <svg class="ext:w-6 ext:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M6 18L18 6M6 6l12 12"
+              />
             </svg>
           </button>
         </div>
@@ -139,7 +152,10 @@ function formatPeriodTooltip(period: FreeBusyPeriod): string {
           <!-- Controls -->
           <div class="ext:flex ext:flex-wrap ext:items-end ext:gap-4">
             <div>
-              <label for="fb-date" class="ext:block ext:text-xs ext:font-medium ext:text-gray-700 ext:mb-1">
+              <label
+                for="fb-date"
+                class="ext:block ext:text-xs ext:font-medium ext:text-gray-700 ext:mb-1"
+              >
                 {{ t('Date') }}
               </label>
               <input
@@ -186,11 +202,16 @@ function formatPeriodTooltip(period: FreeBusyPeriod): string {
           </div>
 
           <!-- Timeline Grid -->
-          <div v-if="results.length > 0" class="ext:border ext:border-gray-200 ext:rounded-lg ext:overflow-x-auto">
+          <div
+            v-if="results.length > 0"
+            class="ext:border ext:border-gray-200 ext:rounded-lg ext:overflow-x-auto"
+          >
             <div class="ext:min-w-[640px]">
               <!-- Hour header -->
               <div class="ext:flex ext:border-b ext:border-gray-200 ext:bg-gray-50">
-                <div class="ext:w-40 ext:shrink-0 ext:px-3 ext:py-2 ext:text-xs ext:font-semibold ext:text-gray-600">
+                <div
+                  class="ext:w-40 ext:shrink-0 ext:px-3 ext:py-2 ext:text-xs ext:font-semibold ext:text-gray-600"
+                >
                   {{ t('Calendar') }}
                 </div>
                 <div class="ext:flex-1 ext:grid ext:grid-cols-16">
@@ -210,7 +231,9 @@ function formatPeriodTooltip(period: FreeBusyPeriod): string {
                 :key="res.calendarHref"
                 class="ext:flex ext:items-center ext:border-b ext:border-gray-200 last:ext:border-b-0"
               >
-                <div class="ext:w-40 ext:shrink-0 ext:px-3 ext:py-3 ext:flex ext:items-center ext:gap-2 ext:min-w-0">
+                <div
+                  class="ext:w-40 ext:shrink-0 ext:px-3 ext:py-3 ext:flex ext:items-center ext:gap-2 ext:min-w-0"
+                >
                   <span
                     class="ext:w-2.5 ext:h-2.5 ext:rounded-full ext:shrink-0"
                     :style="{ backgroundColor: res.color }"
@@ -222,12 +245,10 @@ function formatPeriodTooltip(period: FreeBusyPeriod): string {
 
                 <div class="ext:flex-1 ext:relative ext:h-10 ext:bg-white">
                   <!-- Hour grid lines -->
-                  <div class="ext:absolute ext:inset-0 ext:grid ext:grid-cols-16 ext:pointer-events-none">
-                    <div
-                      v-for="h in hours"
-                      :key="h"
-                      class="ext:border-l ext:border-gray-100"
-                    />
+                  <div
+                    class="ext:absolute ext:inset-0 ext:grid ext:grid-cols-16 ext:pointer-events-none"
+                  >
+                    <div v-for="h in hours" :key="h" class="ext:border-l ext:border-gray-100" />
                   </div>
 
                   <!-- Error or empty -->
@@ -249,7 +270,11 @@ function formatPeriodTooltip(period: FreeBusyPeriod): string {
                     v-for="(period, idx) in res.periods"
                     :key="idx"
                     class="ext:absolute ext:top-1.5 ext:bottom-1.5 ext:rounded ext:opacity-85"
-                    :class="period.type === 'BUSY-TENTATIVE' ? 'ext:border ext:border-dashed ext:opacity-60' : ''"
+                    :class="
+                      period.type === 'BUSY-TENTATIVE'
+                        ? 'ext:border ext:border-dashed ext:opacity-60'
+                        : ''
+                    "
                     :style="{
                       ...getBlockStyle(period),
                       backgroundColor: res.color
@@ -262,7 +287,9 @@ function formatPeriodTooltip(period: FreeBusyPeriod): string {
           </div>
         </div>
 
-        <div class="ext:px-6 ext:py-4 ext:border-t ext:border-gray-200 ext:bg-gray-50 ext:flex ext:justify-end">
+        <div
+          class="ext:px-6 ext:py-4 ext:border-t ext:border-gray-200 ext:bg-gray-50 ext:flex ext:justify-end"
+        >
           <button
             type="button"
             class="ext:px-4 ext:py-2 ext:text-sm ext:text-gray-700 ext:bg-gray-200 ext:rounded hover:ext:bg-gray-300"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { t } from '../composables/useLanguage'
+import { useTheme } from '../composables/useTheme'
 
 defineProps<{
   isOpen: boolean
@@ -13,13 +14,17 @@ const emit = defineEmits<{
   confirm: []
   cancel: []
 }>()
+
+const { theme, direction } = useTheme()
 </script>
 
 <template>
   <Teleport to="body">
     <div
       v-if="isOpen"
-      class="ext:fixed ext:inset-0 ext:z-50 ext:flex ext:items-center ext:justify-center ext:bg-black/50"
+      class="web-calendar-root ext:fixed ext:inset-0 ext:z-50 ext:flex ext:items-center ext:justify-center ext:bg-black/50"
+      :data-calendar-theme="theme"
+      :dir="direction"
       @click.self="emit('cancel')"
     >
       <div class="ext:bg-white ext:rounded-lg ext:shadow-xl ext:w-full ext:max-w-md ext:mx-4">

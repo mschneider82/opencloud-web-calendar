@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useCalendarEditor } from '../composables/useCalendarEditor'
+import { useTheme } from '../composables/useTheme'
 import { t } from '../composables/useLanguage'
 
 const props = defineProps<{
@@ -11,6 +12,7 @@ const emit = defineEmits<{
 }>()
 
 const { isOpen, isEditing, formData, saving, error, close, save } = useCalendarEditor()
+const { theme, direction } = useTheme()
 
 // Preset colors matching common calendar apps
 const presetColors = [
@@ -40,7 +42,9 @@ function handleClose() {
   <Teleport to="body">
     <div
       v-if="isOpen"
-      class="ext:fixed ext:inset-0 ext:z-50 ext:flex ext:items-center ext:justify-center ext:bg-black/50"
+      class="web-calendar-root ext:fixed ext:inset-0 ext:z-50 ext:flex ext:items-center ext:justify-center ext:bg-black/50"
+      :data-calendar-theme="theme"
+      :dir="direction"
       @click.self="handleClose"
     >
       <div class="ext:bg-white ext:rounded-lg ext:shadow-xl ext:w-full ext:max-w-md ext:mx-4">
@@ -157,7 +161,11 @@ function handleClose() {
           <button
             type="button"
             class="ext:px-4 ext:py-2 ext:text-sm ext:rounded"
-            :class="(saving || !formData.displayName) ? 'ext:bg-gray-300 ext:text-gray-500 ext:cursor-not-allowed' : 'ext:bg-blue-600 ext:text-white hover:ext:bg-blue-700'"
+            :class="
+              saving || !formData.displayName
+                ? 'ext:bg-gray-300 ext:text-gray-500 ext:cursor-not-allowed'
+                : 'ext:bg-blue-600 ext:text-white hover:ext:bg-blue-700'
+            "
             :disabled="saving || !formData.displayName"
             @click="handleSave"
           >

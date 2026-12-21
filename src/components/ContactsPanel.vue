@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { t } from '../composables/useLanguage'
+import { useTheme } from '../composables/useTheme'
 import type { AddressBook, Contact, ContactFormData } from '../types/calendar'
 
 const props = defineProps<{
@@ -17,6 +18,7 @@ const emit = defineEmits<{
 }>()
 
 const searchQuery = ref('')
+const { theme, direction } = useTheme()
 const editorOpen = ref(false)
 const editingContact = ref<Contact | null>(null)
 
@@ -112,7 +114,9 @@ function getInitials(name: string): string {
 <template>
   <div class="ext:flex-1 ext:flex ext:flex-col ext:overflow-hidden ext:bg-white">
     <!-- Toolbar -->
-    <div class="ext:px-4 sm:ext:px-6 ext:py-3 ext:border-b ext:border-gray-200 ext:flex ext:flex-wrap ext:items-center ext:justify-between ext:gap-3">
+    <div
+      class="ext:px-4 sm:ext:px-6 ext:py-3 ext:border-b ext:border-gray-200 ext:flex ext:flex-wrap ext:items-center ext:justify-between ext:gap-3"
+    >
       <div>
         <button
           v-if="addressBooks.length > 0"
@@ -144,7 +148,12 @@ function getInitials(name: string): string {
             stroke="currentColor"
             viewBox="0 0 24 24"
           >
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+            />
           </svg>
         </button>
       </div>
@@ -176,14 +185,19 @@ function getInitials(name: string): string {
           class="ext:p-4 ext:rounded-lg ext:border ext:border-gray-200 ext:bg-gray-50 hover:ext:bg-gray-100 ext:cursor-pointer ext:flex ext:items-start ext:gap-3 ext:transition-colors"
           @click="openEdit(contact)"
         >
-          <div class="ext:w-10 ext:h-10 ext:rounded-full ext:bg-blue-100 ext:text-blue-700 ext:flex ext:items-center ext:justify-center ext:text-sm ext:font-bold ext:shrink-0">
+          <div
+            class="ext:w-10 ext:h-10 ext:rounded-full ext:bg-blue-100 ext:text-blue-700 ext:flex ext:items-center ext:justify-center ext:text-sm ext:font-bold ext:shrink-0"
+          >
             {{ getInitials(contact.fullName) }}
           </div>
           <div class="ext:flex-1 ext:min-w-0 ext:space-y-0.5">
             <div class="ext:text-sm ext:font-semibold ext:text-gray-900 ext:truncate">
               {{ contact.fullName }}
             </div>
-            <div v-if="contact.organization || contact.title" class="ext:text-xs ext:text-gray-600 ext:truncate">
+            <div
+              v-if="contact.organization || contact.title"
+              class="ext:text-xs ext:text-gray-600 ext:truncate"
+            >
               {{ [contact.title, contact.organization].filter(Boolean).join(' • ') }}
             </div>
             <div v-if="contact.emails[0]" class="ext:text-xs ext:text-blue-600 ext:truncate">
@@ -204,24 +218,42 @@ function getInitials(name: string): string {
     <Teleport to="body">
       <div
         v-if="editorOpen"
-        class="ext:fixed ext:inset-0 ext:z-50 ext:flex ext:items-center ext:justify-center ext:bg-black/50 ext:p-4"
+        class="web-calendar-root ext:fixed ext:inset-0 ext:z-50 ext:flex ext:items-center ext:justify-center ext:bg-black/50 ext:p-4"
+        :data-calendar-theme="theme"
+        :dir="direction"
         @click.self="editorOpen = false"
       >
-        <div class="ext:bg-white ext:rounded-lg ext:shadow-xl ext:w-full ext:max-w-lg ext:max-h-[90vh] ext:flex ext:flex-col">
+        <div
+          class="ext:bg-white ext:rounded-lg ext:shadow-xl ext:w-full ext:max-w-lg ext:max-h-[90vh] ext:flex ext:flex-col"
+        >
           <div class="ext:px-6 ext:py-4 ext:border-b ext:flex ext:items-center ext:justify-between">
             <h2 class="ext:text-lg ext:font-semibold ext:text-gray-900">
               {{ editingContact ? t('Edit Contact') : t('New Contact') }}
             </h2>
-            <button type="button" class="ext:text-gray-500 hover:ext:text-gray-700" @click="editorOpen = false">
+            <button
+              type="button"
+              class="ext:text-gray-500 hover:ext:text-gray-700"
+              @click="editorOpen = false"
+            >
               <svg class="ext:w-5 ext:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M6 18L18 6M6 6l12 12"
+                />
               </svg>
             </button>
           </div>
 
-          <form class="ext:px-6 ext:py-4 ext:space-y-3 ext:overflow-y-auto ext:flex-1" @submit.prevent="handleSave">
+          <form
+            class="ext:px-6 ext:py-4 ext:space-y-3 ext:overflow-y-auto ext:flex-1"
+            @submit.prevent="handleSave"
+          >
             <div v-if="!editingContact && addressBooks.length > 1">
-              <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{ t('Address Book') }}</label>
+              <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{
+                t('Address Book')
+              }}</label>
               <select
                 v-model="form.addressBookHref"
                 class="ext:w-full ext:px-3 ext:py-2 ext:text-sm ext:border ext:border-gray-300 ext:rounded"
@@ -233,7 +265,9 @@ function getInitials(name: string): string {
             </div>
 
             <div>
-              <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{ t('Full Name') }}</label>
+              <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{
+                t('Full Name')
+              }}</label>
               <input
                 v-model="form.fullName"
                 type="text"
@@ -244,7 +278,9 @@ function getInitials(name: string): string {
 
             <div class="ext:grid ext:grid-cols-2 ext:gap-3">
               <div>
-                <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{ t('First Name') }}</label>
+                <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{
+                  t('First Name')
+                }}</label>
                 <input
                   v-model="form.firstName"
                   type="text"
@@ -252,7 +288,9 @@ function getInitials(name: string): string {
                 />
               </div>
               <div>
-                <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{ t('Last Name') }}</label>
+                <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{
+                  t('Last Name')
+                }}</label>
                 <input
                   v-model="form.lastName"
                   type="text"
@@ -264,7 +302,9 @@ function getInitials(name: string): string {
             <!-- Emails -->
             <div>
               <div class="ext:flex ext:items-center ext:justify-between ext:mb-1">
-                <label class="ext:text-sm ext:font-medium ext:text-gray-700">{{ t('Email') }}</label>
+                <label class="ext:text-sm ext:font-medium ext:text-gray-700">{{
+                  t('Email')
+                }}</label>
                 <button
                   type="button"
                   class="ext:text-xs ext:text-blue-600 hover:ext:underline"
@@ -295,7 +335,9 @@ function getInitials(name: string): string {
             <!-- Phones -->
             <div>
               <div class="ext:flex ext:items-center ext:justify-between ext:mb-1">
-                <label class="ext:text-sm ext:font-medium ext:text-gray-700">{{ t('Phone') }}</label>
+                <label class="ext:text-sm ext:font-medium ext:text-gray-700">{{
+                  t('Phone')
+                }}</label>
                 <button
                   type="button"
                   class="ext:text-xs ext:text-blue-600 hover:ext:underline"
@@ -325,7 +367,9 @@ function getInitials(name: string): string {
 
             <div class="ext:grid ext:grid-cols-2 ext:gap-3">
               <div>
-                <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{ t('Organization') }}</label>
+                <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{
+                  t('Organization')
+                }}</label>
                 <input
                   v-model="form.organization"
                   type="text"
@@ -333,7 +377,9 @@ function getInitials(name: string): string {
                 />
               </div>
               <div>
-                <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{ t('Job Title') }}</label>
+                <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{
+                  t('Job Title')
+                }}</label>
                 <input
                   v-model="form.title"
                   type="text"
@@ -343,7 +389,9 @@ function getInitials(name: string): string {
             </div>
 
             <div>
-              <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{ t('Birthday') }}</label>
+              <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{
+                t('Birthday')
+              }}</label>
               <input
                 v-model="form.birthday"
                 type="date"
@@ -352,7 +400,9 @@ function getInitials(name: string): string {
             </div>
 
             <div>
-              <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{ t('Notes') }}</label>
+              <label class="ext:block ext:text-sm ext:font-medium ext:text-gray-700 ext:mb-1">{{
+                t('Notes')
+              }}</label>
               <textarea
                 v-model="form.notes"
                 rows="3"
@@ -361,7 +411,9 @@ function getInitials(name: string): string {
             </div>
           </form>
 
-          <div class="ext:px-6 ext:py-4 ext:border-t ext:bg-gray-50 ext:flex ext:items-center ext:justify-between">
+          <div
+            class="ext:px-6 ext:py-4 ext:border-t ext:bg-gray-50 ext:flex ext:items-center ext:justify-between"
+          >
             <div>
               <button
                 v-if="editingContact"
